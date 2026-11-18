@@ -150,18 +150,26 @@ Detalle campo a campo en `specs/pedidos-api.md`.
 ## Estructura de archivos objetivo
 
 ```
-saas-pedidos-api/
-├── main.py                     # API + modelos + helpers (todo en uno, coherente con el proyecto)
-├── tests/
-│   └── test_pedidos.py         # pytest + TestClient
-├── docs/
-│   ├── informe-comparativo.md  # informe 1 página (MD)
-│   ├── informe-comparativo.pdf # entrega final 1 página
+<raíz del repo>/
+├── docs/                         # entregables de documentación (evidencia + informe)
+│   ├── informe-comparativo.md    # informe 1 página (MD)
+│   ├── informe-comparativo.tex   # fuente LaTeX del PDF
+│   ├── informe-comparativo.pdf   # entrega final 1 página
 │   └── capturas/
 │       ├── docs-endpoints.png
-│       └── docs-pruebas.png
-└── pyproject.toml              # + dev dependency pytest
+│       ├── docs-prueba-validacion.png
+│       ├── docs-prueba-estado.png
+│       └── pruebas.txt
+└── saas-pedidos-api/
+    ├── main.py                   # API + modelos + helpers (todo en uno, coherente con el proyecto)
+    ├── tests/
+    │   └── test_pedidos.py       # pytest + TestClient
+    └── pyproject.toml            # + dev dependency pytest
 ```
+
+**Por qué `docs/` en la raíz y no dentro del proyecto.** Decisión del usuario: la documentación del
+proyecto (evidencia de `/docs` e informe comparativo) es material de entrega del curso, no código de la
+API; por eso vive en `docs/` a nivel de repo, junto a `openspec/`, y no dentro de `saas-pedidos-api/`.
 
 **Por qué `main.py` plano y no `src/saas_pedidos_api/`.** El proyecto ya es un prototipo de una sola
 unit con `main.py` en la raíz; reorganizar en paquete es refactor no solicitado (fuera de alcance) y

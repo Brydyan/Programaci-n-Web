@@ -1,7 +1,7 @@
 # Informe comparativo: MVC Clásico vs MVT (Django) vs API-First (FastAPI)
 
 > **Borrador del SDD** (`2026-11-17-pedidos-mutaciones-validacion`). El Builder lo copia a
-> `saas-pedidos-api/docs/informe-comparativo.md`, inserta las capturas reales de `/docs` y exporta a PDF
+> `docs/informe-comparativo.md`, inserta las capturas reales de `/docs` y exporta a PDF
 > de **1 página** (tareas E2–E4 y F1–F4). Texto de la tabla ya definitivo; solo faltan evidencias.
 
 **Proyecto**: `saas-pedidos-api` — API multi-tenant de pedidos (FastAPI + Pydantic), datos en memoria,
