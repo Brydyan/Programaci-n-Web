@@ -1,7 +1,7 @@
 # Spec — Informe comparativo MVC / MVT / API-First (1 página)
 
 **SDD**: `2026-11-17-pedidos-mutaciones-validacion`
-**Entregables**: `docs/informe-comparativo.md`, `.pdf`, `docs/capturas/*.png` (raíz del repo)
+**Entregables**: `docs/informe/informe-comparativo.md`, `.pdf`, `docs/capturas/*.png` (raíz del repo)
 
 ---
 
@@ -112,10 +112,10 @@ HTTP/1.1 422 Unprocessable Entity
 
 ## 8. Checklist de entrega
 
-- [ ] `docs/informe-comparativo.md` con las 5 secciones de §3
+- [ ] `docs/informe/informe-comparativo.md` con las 5 secciones de §3
 - [ ] Cuadro comparativo con los 9 criterios de §4
 - [ ] `docs/capturas/*.png` (mín. 2, reales, legibles)
 - [ ] Transcripción de pruebas (§6) con los 6 casos
-- [ ] `docs/informe-comparativo.pdf` con **1 página** verificada (`pdfinfo` → `Pages: 1`)
+- [ ] `docs/informe/informe-comparativo.pdf` con **1 página** verificada (`pdfinfo` → `Pages: 1`)
 - [ ] Enlace/ubicación de capturas referenciada desde el MD
 - [ ] Sin texto de relleno: cada celda dice algo que un lector técnico pueda verificar

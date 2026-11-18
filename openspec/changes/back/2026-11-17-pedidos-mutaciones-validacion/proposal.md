@@ -52,7 +52,7 @@ porque toca exactamente la función de resolución `tenant → pedido` que reuti
 | 6 | Corrección del `GET` por id (404 fuera del `for`) | `saas-pedidos-api/main.py` |
 | 7 | Suite de pruebas automatizadas (pytest + TestClient) | `saas-pedidos-api/tests/test_pedidos.py` |
 | 8 | Capturas reales de `/docs` (Swagger UI) | `docs/capturas/*.png` |
-| 9 | Informe de 1 página (MD + PDF) con cuadro comparativo | `docs/informe-comparativo.md` / `.pdf` |
+| 9 | Informe de 1 página (MD + PDF) con cuadro comparativo | `docs/informe/informe-comparativo.md` / `.pdf` |
 
 **Fuera de alcance** (se documenta, no se implementa)
 

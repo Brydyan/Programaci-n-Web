@@ -152,10 +152,11 @@ Detalle campo a campo en `specs/pedidos-api.md`.
 ```
 <raíz del repo>/
 ├── docs/                         # entregables de documentación (evidencia + informe)
-│   ├── informe-comparativo.md    # informe 1 página (MD)
-│   ├── informe-comparativo.tex   # fuente LaTeX del PDF
-│   ├── informe-comparativo.pdf   # entrega final 1 página
-│   └── capturas/
+│   ├── informe/                  # el informe y sus fuentes, agrupados
+│   │   ├── informe-comparativo.md   # informe 1 página (MD)
+│   │   ├── informe-comparativo.tex  # fuente LaTeX del PDF
+│   │   └── informe-comparativo.pdf  # entrega final 1 página
+│   └── capturas/                 # evidencia de /docs (compartida, fuera del informe)
 │       ├── docs-endpoints.png
 │       ├── docs-prueba-validacion.png
 │       ├── docs-prueba-estado.png
@@ -170,6 +171,10 @@ Detalle campo a campo en `specs/pedidos-api.md`.
 **Por qué `docs/` en la raíz y no dentro del proyecto.** Decisión del usuario: la documentación del
 proyecto (evidencia de `/docs` e informe comparativo) es material de entrega del curso, no código de la
 API; por eso vive en `docs/` a nivel de repo, junto a `openspec/`, y no dentro de `saas-pedidos-api/`.
+
+**Por qué `docs/informe/` para el informe.** El `.tex` es la fuente que genera el PDF y ambos necesitan
+mantenerse juntos con el `.md`; las capturas quedan en `docs/capturas/` porque son evidencia reutilizable
+por cualquier otro documento. Desde `docs/informe/` las rutas de imagen son relativas (`../capturas/...`).
 
 **Por qué `main.py` plano y no `src/saas_pedidos_api/`.** El proyecto ya es un prototipo de una sola
 unit con `main.py` en la raíz; reorganizar en paquete es refactor no solicitado (fuera de alcance) y
