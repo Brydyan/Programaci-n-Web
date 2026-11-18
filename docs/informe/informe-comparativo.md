@@ -1,6 +1,7 @@
 # Informe comparativo: MVC Clásico vs MVT (Django) vs API-First (FastAPI)
 
-**Proyecto `saas-pedidos-api`** — API multi-tenant de pedidos (FastAPI + Pydantic) · *Andy Alejandro* · 2026-11-17
+**Materia:** FRAMEWORK PROGRAMACIÓN WEB · **Proyecto `saas-pedidos-api`** — API multi-tenant de pedidos (FastAPI + Pydantic)
+**Autor:** Andy Bryan Alejandro Vera · **Tutor:** Ing. Carlos Eduardo Muñoz Mendoza · 2026-11-17
 
 **Documento de 2 páginas:** página 1 = portada · página 2 = contenido.
 Fuente LaTeX: `informe-comparativo.tex` → PDF con `pdflatex informe-comparativo.tex`.
@@ -13,9 +14,11 @@ Fuente LaTeX: `informe-comparativo.tex` → PDF con `pdflatex informe-comparativ
 |---|---|
 | Título | "Informe comparativo" |
 | Subtítulo | MVC Clásico **vs** MVT (Django) **vs** API-First (FastAPI) |
+| Materia | FRAMEWORK PROGRAMACIÓN WEB |
 | Proyecto | `saas-pedidos-api` — API multi-tenant de pedidos (FastAPI + Pydantic) |
 | Figura 1 | Captura de `/docs`: 6 operaciones y 8 schemas generados desde el código |
-| Autor y fecha | Andy Alejandro — 17 de noviembre de 2026 |
+| Autor | Andy Bryan Alejandro Vera |
+| Tutor y fecha | Ing. Carlos Eduardo Muñoz Mendoza — 17 de noviembre de 2026 |
 | Pie | Regla horizontal + "Documento de entrega \| 2 páginas: portada + contenido \| generado con `pdflatex`" |
 
 **Ficha técnica de la portada**
@@ -26,6 +29,9 @@ Fuente LaTeX: `informe-comparativo.tex` → PDF con `pdflatex informe-comparativ
 | Validación | `cantidad > 0` y `total > 0` declaradas en modelos Pydantic (**422** automático) |
 | Aislamiento | Partición de datos por `tenant_id`: un id ajeno al tenant responde **404** |
 | Evidencia | Capturas reales de `/docs` y transcripción de 10 pruebas ejecutadas |
+| Autor | Andy Bryan Alejandro Vera |
+| Tutor | Ing. Carlos Eduardo Muñoz Mendoza |
+| Materia | FRAMEWORK PROGRAMACIÓN WEB |
 | Origen | SDD `2026-11-17-pedidos-mutaciones-validacion` |
 
 **Índice**: 1. Contexto · 2. Cuadro comparativo · 3. Evidencia real en `/docs` · 4. Conclusión · 5. Nota de límites

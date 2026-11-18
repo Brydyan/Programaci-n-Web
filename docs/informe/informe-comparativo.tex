@@ -30,6 +30,8 @@
 \vspace{0.5cm}
 {\Large MVC Clásico \quad vs \quad MVT (Django) \quad vs \quad API-First (FastAPI)\par}
 \vspace{0.6cm}
+{\large\bfseries FRAMEWORK PROGRAMACIÓN WEB\par}
+\vspace{0.5cm}
 {\large\color{gris} Proyecto \texttt{saas-pedidos-api}\par}
 \vspace{0.2cm}
 {\large\color{gris} API multi-tenant de pedidos --- FastAPI + Pydantic\par}
@@ -39,7 +41,9 @@
 {\footnotesize\color{gris} Figura 1. \texttt{/docs} de la implementación: 6 operaciones y 8 schemas generados desde el código\par}
 
 \vspace{0.9cm}
-{\normalsize\textbf{Andy Alejandro} \quad \textcolor{gris}{|}\quad 17 de noviembre de 2026\par}
+{\normalsize\textbf{Andy Bryan Alejandro Vera}\par}
+\vspace{0.25cm}
+{\footnotesize\color{gris} Tutor: Ing. Carlos Eduardo Muñoz Mendoza \quad|\quad 17 de noviembre de 2026\par}
 
 \vspace{1.1cm}
 \begin{minipage}{0.86\textwidth}
@@ -50,6 +54,9 @@ Alcance & 6 operaciones REST sobre \texttt{/api/\{tenant\_id\}/pedidos}: listar,
 Validación & \texttt{cantidad > 0} y \texttt{total > 0} declaradas en modelos Pydantic (\textbf{422} automático) \\[4pt]
 Aislamiento & Partición de datos por \texttt{tenant\_id}: un id ajeno al tenant responde \textbf{404} \\[4pt]
 Evidencia & Capturas reales de \texttt{/docs} y transcripción de 10 pruebas ejecutadas \\[4pt]
+Autor & Andy Bryan Alejandro Vera \\
+Tutor & Ing. Carlos Eduardo Muñoz Mendoza \\
+Materia & FRAMEWORK PROGRAMACIÓN WEB \\
 Origen & SDD \texttt{2026-11-17-pedidos-mutaciones-validacion} \\
 \end{tabularx}
 \end{minipage}
@@ -69,7 +76,8 @@ generado con \texttt{pdflatex informe-comparativo.tex}}
 % ======================= PAGINA 2: CONTENIDO =======================
 {\Large\bfseries Informe comparativo: MVC Clásico vs MVT (Django) vs API-First (FastAPI)}\par
 {\footnotesize \textbf{Proyecto \texttt{saas-pedidos-api}} --- API multi-tenant de pedidos (FastAPI + Pydantic)
-\hfill \textit{Andy Alejandro} --- 2026-11-17}\par
+\hfill \textit{Andy Bryan Alejandro Vera} --- 2026-11-17}\par
+{\footnotesize\color{gris} Materia: FRAMEWORK PROGRAMACIÓN WEB \quad|\quad Tutor: Ing. Carlos Eduardo Muñoz Mendoza\par}
 {\footnotesize\color{gris} 5 rutas bajo \texttt{/api/\{tenant\_id\}/pedidos} \quad
 \texttt{cantidad > 0}, \texttt{total > 0} y catálogo de 4 estados validados en modelos Pydantic \quad
 \texttt{/docs} documenta 6 operaciones y 8 schemas \quad

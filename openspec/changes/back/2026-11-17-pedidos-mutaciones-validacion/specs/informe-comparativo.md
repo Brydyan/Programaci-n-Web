@@ -30,8 +30,9 @@ Demostrar, con evidencia propia y no copiada, en **una sola página**:
 | Título | "Informe comparativo" + línea "MVC Clásico vs MVT (Django) vs API-First (FastAPI)" |
 | Subtítulo | Proyecto `saas-pedidos-api` + "API multi-tenant de pedidos — FastAPI + Pydantic" |
 | Figura | Captura de `/docs` (6 operaciones y 8 schemas) con pie de figura numerado |
-| Autor y fecha | Nombre del autor + fecha de entrega |
-| Ficha técnica | 5 filas: alcance, validación, aislamiento, evidencia, SDD de origen |
+| Materia | FRAMEWORK PROGRAMACIÓN WEB |
+| Autor y tutor | Andy Bryan Alejandro Vera · Ing. Carlos Eduardo Muñoz Mendoza + fecha de entrega |
+| Ficha técnica | 8 filas: alcance, validación, aislamiento, evidencia, autor, tutor, materia, SDD de origen |
 | Índice | Las 5 secciones del contenido |
 | Pie | Regla horizontal + "Documento de entrega | 2 páginas: portada + contenido | comando de compilación" |
 

@@ -1,10 +1,10 @@
 [project]
 name = "saas-pedidos-api"
 version = "0.1.0"
-description = "Add your description here"
+description = "API multi-tenant de pedidos (FastAPI + Pydantic) - Materia: Framework Programacion Web"
 readme = "README.md"
 authors = [
-    { name = "Andy Alejandro", email = "andy.alejandrovera4290@upse.edu.ec" }
+    { name = "Andy Bryan Alejandro Vera", email = "andy.alejandrovera4290@upse.edu.ec" }
 ]
 requires-python = ">=3.14"
 dependencies = [

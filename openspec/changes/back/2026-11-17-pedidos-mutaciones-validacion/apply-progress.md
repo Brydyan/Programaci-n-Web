@@ -85,6 +85,7 @@
 | 9 | — | Un `git add -A docs` stageó por error los **borrados preexistentes** de coursework ajeno (`docs/ANALISIS_FUNCIONAL_U2.md`, `docs/DEPLOYMENT.md`, `docs/datos/credenciales.*`, `backend/`, `frontend/`) | Detectado al revisar el commit: commit revertido con `git reset --soft` y rehecho con paths explícitos (`git add docs/capturas docs/informe/informe-comparativo.*` + `git add -A saas-pedidos-api`). **Ningún archivo ajeno quedó commiteado**; los borrados preexistentes siguen sin stage, igual que antes de empezar | — |
 | 10 | E2–F4 | Informe agrupado en **`docs/informe/`** (`.md` + `.tex` + `.pdf`); las capturas quedan en `docs/capturas/` | Indicación del usuario: el `.tex` debe vivir en `docs/informe/`. Rutas de imagen actualizadas a `../capturas/...` en el `.tex` y el `.md`; PDF recompilado desde la nueva ruta → **1 página** | Usuario |
 | 11 | F1–F4 | Informe de **2 páginas**: portada + contenido | Indicación del usuario (la spec pedía 1 página): portada con título, figura de `/docs`, ficha técnica, índice y pie; el contenido queda en la página 2. `titlepage` en LaTeX + recompilación; `pdfinfo` → `Pages: 2` | Usuario |
+| 12 | F1–F4 | Identificación real: autor **Andy Bryan Alejandro Vera**, tutor **Ing. Carlos Eduardo Muñoz Mendoza**, materia **FRAMEWORK PROGRAMACIÓN WEB** | Datos provistos por el usuario; aplicados a la portada y al encabezado del PDF, al MD, al `README.md` del proyecto (estaba vacío) y a `pyproject.toml` (`authors`, `description`) | Usuario |
 
 ---
 
