@@ -13,7 +13,7 @@
 | Rutas de la API | 3 (solo GET) | **6** (GET /, GET lista, GET por id, POST, PUT estado, DELETE) |
 | Schemas OpenAPI | 2 (HTTPValidationError, ValidationError) | **8** (+ PedidoEntrada, PedidoEstadoEntrada, PedidoSalida, PedidoRespuesta, PedidoListaRespuesta, PedidoEliminadoRespuesta) |
 | Evidencia `/docs` | 0 | **3 capturas** propias + transcripción de 10 pruebas |
-| Informe | inexistente | `docs/informe/informe-comparativo.md` + `.pdf` (**1 página A4** verificada) |
+| Informe | inexistente | `docs/informe/informe-comparativo.md` + `.pdf` (**2 páginas A4**: portada + contenido, verificado) |
 | Commits | — | **5** en `feature/pedidos-mutaciones-validacion` |
 
 ---
@@ -60,7 +60,7 @@
 | F1 Informe MD | ☑ | `7287940` | `docs/informe/informe-comparativo.md` | 5 secciones + cuadro de 9 criterios × 4 columnas | — |
 | F2 Rigor de las celdas | ☑ | `7287940` | Revisión del cuadro | Cada celda nombra artefactos reales (Controller, `views.py`, `schemas.py`, 422) | — |
 | F3 Capturas en el informe | ☑ | `7287940` | Rutas relativas `capturas/...` | 3 imágenes insertadas y verificadas en el PDF | — |
-| F4 PDF de 1 página | ☑ | `7287940` | `pdfinfo docs/informe/informe-comparativo.pdf` | **Pages: 1**, Page size A4 (595×842 pt) | Fuente `.tex` añadida (desviación #3) |
+| F4 PDF de 2 páginas | ☑ | `7287940` | `pdfinfo docs/informe/informe-comparativo.pdf` | **Pages: 2**, Page size A4 (595×842 pt): portada + contenido | Fuente `.tex` añadida (desviación #3); portada añadida (desviación #11) |
 | F5 Checklist de la spec | ☑ | `7287940` | `specs/informe-comparativo.md` §8 | 7/7 puntos cumplidos | — |
 | G1 Progress completo | ☑ | — | Este archivo | Tablas, commits, notas y desviaciones | — |
 | G2 pytest verde + repo limpio | ☑ | — | `pytest -q && git status --short -- saas-pedidos-api openspec` | 17 passed; sin pendientes en mis rutas | Working tree del repo raíz con borrados preexistentes ajenos: **no tocados** |
@@ -82,6 +82,7 @@
 | 8 | E2–F4 | **`docs/` movido de `saas-pedidos-api/` a la raíz del repo** | Indicación del usuario: la documentación es material de entrega del curso, no código de la API. Hecho con `git mv` (renames preservados); PDF recompilado desde la nueva ruta → **1 página**; enlaces relativos `capturas/...` del MD siguen válidos | Usuario |
 | 9 | — | Un `git add -A docs` stageó por error los **borrados preexistentes** de coursework ajeno (`docs/ANALISIS_FUNCIONAL_U2.md`, `docs/DEPLOYMENT.md`, `docs/datos/credenciales.*`, `backend/`, `frontend/`) | Detectado al revisar el commit: commit revertido con `git reset --soft` y rehecho con paths explícitos (`git add docs/capturas docs/informe/informe-comparativo.*` + `git add -A saas-pedidos-api`). **Ningún archivo ajeno quedó commiteado**; los borrados preexistentes siguen sin stage, igual que antes de empezar | — |
 | 10 | E2–F4 | Informe agrupado en **`docs/informe/`** (`.md` + `.tex` + `.pdf`); las capturas quedan en `docs/capturas/` | Indicación del usuario: el `.tex` debe vivir en `docs/informe/`. Rutas de imagen actualizadas a `../capturas/...` en el `.tex` y el `.md`; PDF recompilado desde la nueva ruta → **1 página** | Usuario |
+| 11 | F1–F4 | Informe de **2 páginas**: portada + contenido | Indicación del usuario (la spec pedía 1 página): portada con título, figura de `/docs`, ficha técnica, índice y pie; el contenido queda en la página 2. `titlepage` en LaTeX + recompilación; `pdfinfo` → `Pages: 2` | Usuario |
 
 ---
 
@@ -105,11 +106,11 @@ $ .venv/bin/pytest -q
 17 passed in 0.21s
 ```
 
-### Verificación de 1 página del PDF
+### Verificación de páginas del PDF
 
 ```
 $ pdfinfo docs/informe/informe-comparativo.pdf | grep -E "Pages|Page size"
-Pages:           1
+Pages:           2
 Page size:       595.276 x 841.89 pts (A4)
 ```
 

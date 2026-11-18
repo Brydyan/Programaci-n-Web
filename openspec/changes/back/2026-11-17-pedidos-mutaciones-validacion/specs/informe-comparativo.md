@@ -1,4 +1,4 @@
-# Spec — Informe comparativo MVC / MVT / API-First (1 página)
+# Spec — Informe comparativo MVC / MVT / API-First (2 páginas: portada + contenido)
 
 **SDD**: `2026-11-17-pedidos-mutaciones-validacion`
 **Entregables**: `docs/informe/informe-comparativo.md`, `.pdf`, `docs/capturas/*.png` (raíz del repo)
@@ -15,13 +15,27 @@ Demostrar, con evidencia propia y no copiada, en **una sola página**:
 
 | ID | Restricción |
 |---|---|
-| R-1 | Máximo **1 página** en el PDF final. Verificar con `pdfinfo` (`Pages: 1`). |
+| R-1 | **2 páginas** en el PDF final: página 1 = portada, página 2 = contenido. Verificar con `pdfinfo` (`Pages: 2`). |
 | R-2 | El cuadro comparativo es **propio** (redactado en el proyecto), no copiado de fuentes externas. |
 | R-3 | Debe incluir **capturas reales** de las pruebas en `/docs` (no mockups). |
 | R-4 | Formato de salida: MD (fuente) + PDF (entrega). |
 | R-5 | Idioma: español. Tipografía legible: cuerpo 9-10 pt, márgenes ≥1.2 cm. |
 
 ## 3. Estructura obligatoria del informe
+
+### Página 1 — Portada
+
+| Elemento | Contenido |
+|---|---|
+| Título | "Informe comparativo" + línea "MVC Clásico vs MVT (Django) vs API-First (FastAPI)" |
+| Subtítulo | Proyecto `saas-pedidos-api` + "API multi-tenant de pedidos — FastAPI + Pydantic" |
+| Figura | Captura de `/docs` (6 operaciones y 8 schemas) con pie de figura numerado |
+| Autor y fecha | Nombre del autor + fecha de entrega |
+| Ficha técnica | 5 filas: alcance, validación, aislamiento, evidencia, SDD de origen |
+| Índice | Las 5 secciones del contenido |
+| Pie | Regla horizontal + "Documento de entrega | 2 páginas: portada + contenido | comando de compilación" |
+
+### Página 2 — Contenido
 
 | Sección | Contenido | Peso en la página |
 |---|---|---|
@@ -116,6 +130,6 @@ HTTP/1.1 422 Unprocessable Entity
 - [ ] Cuadro comparativo con los 9 criterios de §4
 - [ ] `docs/capturas/*.png` (mín. 2, reales, legibles)
 - [ ] Transcripción de pruebas (§6) con los 6 casos
-- [ ] `docs/informe/informe-comparativo.pdf` con **1 página** verificada (`pdfinfo` → `Pages: 1`)
+- [ ] `docs/informe/informe-comparativo.pdf` con **2 páginas** verificadas (`pdfinfo` → `Pages: 2`): portada + contenido
 - [ ] Enlace/ubicación de capturas referenciada desde el MD
 - [ ] Sin texto de relleno: cada celda dice algo que un lector técnico pueda verificar
