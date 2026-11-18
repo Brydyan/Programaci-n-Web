@@ -153,9 +153,9 @@ Detalle campo a campo en `specs/pedidos-api.md`.
 <raíz del repo>/
 ├── docs/                         # entregables de documentación (evidencia + informe)
 │   ├── informe/                  # el informe y sus fuentes, agrupados
-│   │   ├── informe-comparativo.md   # informe 1 página (MD)
+│   │   ├── informe-comparativo.md   # informe 2 páginas (MD)
 │   │   ├── informe-comparativo.tex  # fuente LaTeX del PDF
-│   │   └── informe-comparativo.pdf  # entrega final 1 página
+│   │   └── informe-comparativo.pdf  # entrega final 2 páginas (portada + contenido)
 │   └── capturas/                 # evidencia de /docs (compartida, fuera del informe)
 │       ├── docs-endpoints.png
 │       ├── docs-prueba-validacion.png
@@ -214,7 +214,7 @@ el dict en memoria, y los tests isolated por *fixture* que restaura el seed tras
 | I2 | `pytest` no está instalado | `uv add --dev pytest` (red disponible) |
 | I3 | Python 3.14 + pytest: compatibilidad | `uv add --dev pytest` resuelve la versión compatible del resolver |
 | I4 | Captura headless falla por flags | Firefox: `firefox --headless --screenshot <out.png> --window-size=1600,2000 <url>`; fallback `curl` a `/openapi.json` |
-| I5 | PDF de 1 página se desborda a 2 | Fuente 9-10 pt, márgenes 1.2 cm, tabla de 9 filas; verificar con `pdfinfo` y ajustar |
+| I5 | PDF se desborda de 2 páginas | Fuente 9-10 pt, márgenes 1.2 cm, tabla de 9 filas; verificar con `pdfinfo` y ajustar |
 | I6 | Cambiar `producto` a `list[str]` rompe consumidores externos | Sin consumidores en el repo; documentado en propuesta (R2) |
 
 ## Próximos pasos

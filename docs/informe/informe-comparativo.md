@@ -2,9 +2,41 @@
 
 **Proyecto `saas-pedidos-api`** — API multi-tenant de pedidos (FastAPI + Pydantic) · *Andy Alejandro* · 2026-11-17
 
+**Documento de 2 páginas:** página 1 = portada · página 2 = contenido.
+Fuente LaTeX: `informe-comparativo.tex` → PDF con `pdflatex informe-comparativo.tex`.
+
 ---
 
-## 1. Contexto
+## Página 1 — Portada
+
+| Elemento | Contenido |
+|---|---|
+| Título | "Informe comparativo" |
+| Subtítulo | MVC Clásico **vs** MVT (Django) **vs** API-First (FastAPI) |
+| Proyecto | `saas-pedidos-api` — API multi-tenant de pedidos (FastAPI + Pydantic) |
+| Figura 1 | Captura de `/docs`: 6 operaciones y 8 schemas generados desde el código |
+| Autor y fecha | Andy Alejandro — 17 de noviembre de 2026 |
+| Pie | Regla horizontal + "Documento de entrega \| 2 páginas: portada + contenido \| generado con `pdflatex`" |
+
+**Ficha técnica de la portada**
+
+| Dato | Valor |
+|---|---|
+| Alcance | 6 operaciones REST sobre `/api/{tenant_id}/pedidos`: listar, obtener, registrar, cambiar estado y eliminar |
+| Validación | `cantidad > 0` y `total > 0` declaradas en modelos Pydantic (**422** automático) |
+| Aislamiento | Partición de datos por `tenant_id`: un id ajeno al tenant responde **404** |
+| Evidencia | Capturas reales de `/docs` y transcripción de 10 pruebas ejecutadas |
+| Origen | SDD `2026-11-17-pedidos-mutaciones-validacion` |
+
+**Índice**: 1. Contexto · 2. Cuadro comparativo · 3. Evidencia real en `/docs` · 4. Conclusión · 5. Nota de límites
+
+![Portada: /docs con las 6 operaciones y los 8 schemas](../capturas/informe-evidencia-endpoints.png)
+
+---
+
+## Página 2 — Contenido
+
+### 1. Contexto
 
 `saas-pedidos-api` expone el recurso `pedido` con 5 rutas bajo `/api/{tenant_id}/pedidos` (listar,
 obtener, registrar, cambiar estado, eliminar). La validación del dominio (`cantidad > 0`, `total > 0`,
@@ -13,7 +45,7 @@ catálogo de 4 estados) vive en modelos **Pydantic** y se documenta sola en `/do
 **404** si se consulta o se borra desde `tienda_sur`. El cuadro siguiente responde: ¿esto es MVC con
 FastAPI, o API-First de verdad?
 
-## 2. Cuadro comparativo
+### 2. Cuadro comparativo
 
 | Criterio | MVC Clásico | MVT (Django) | API-First (FastAPI) — **este proyecto** |
 |---|---|---|---|
@@ -27,13 +59,9 @@ FastAPI, o API-First de verdad?
 | **Aislamiento multi-tenant** | Sesión y roles; el esquema filtra en las queries | Esquema o BD por tenant, o filtro en managers | `tenant_id` en la ruta + partición del storage (**datos, no seguridad**) |
 | **Cuándo elegirlo** | Web monolítica con SSR y equipo Java/.NET | CRUD con admin, ORM y poco boilerplate | Backend que consumen varios clientes (web, móvil, integraciones) |
 
-## 3. Evidencia real en `/docs`
+### 3. Evidencia real en `/docs`
 
-**Arranque:** `cd saas-pedidos-api && .venv/bin/uvicorn main:app --reload --port 8000` → <http://127.0.0.1:8000/docs>
-
-**6 operaciones y 8 schemas documentados** (Swagger UI, captura propia):
-
-![Swagger UI con las 6 operaciones y los 8 schemas](../capturas/informe-evidencia-endpoints.png)
+**Arranque:** `cd saas-pedidos-api && .venv/bin/uvicorn main:app --reload --port 8000` → `http://127.0.0.1:8000/docs`
 
 **Prueba 1 — la regla `cantidad > 0` bloquea el registro (422 de Pydantic):**
 
@@ -56,7 +84,7 @@ DELETE /api/tienda_norte/pedidos/1 (repetido)       -> 404  {"detail":"Pedido no
 DELETE /api/tienda_sur/pedidos/4  (id solo en norte)-> 404  (aislamiento: el 4 de norte sigue intacto)
 ```
 
-## 4. Conclusión
+### 4. Conclusión
 
 Este proyecto es **API-First**: el contrato OpenAPI se deriva del código, la validación vive en los
 schemas Pydantic (no hay vista ni template) y `/docs` funciona como interfaz de desarrollo y de
@@ -67,7 +95,7 @@ gana cuando el CRUD llega con admin, ORM y migraciones ya resueltas, y DRF cubre
 Aquí el consumidor es un cliente (web/móvil) y el recurso se expone por URL con contrato versionado y
 verificable: API-First reduce acoplamiento y entrega evidencia ejecutable.
 
-## 5. Nota de límites
+### 5. Nota de límites
 
 Los datos viven **en memoria** (se pierden al reiniciar el proceso) y el aislamiento es **partición de
 datos**, no una frontera de seguridad: no hay autenticación y conocer un `tenant_id` da acceso a sus

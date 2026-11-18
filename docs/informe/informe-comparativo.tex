@@ -20,6 +20,53 @@
 \begin{document}
 \small
 
+% ======================= PAGINA 1: PORTADA =======================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.2cm}
+
+{\Huge\bfseries Informe comparativo\par}
+\vspace{0.5cm}
+{\Large MVC Clásico \quad vs \quad MVT (Django) \quad vs \quad API-First (FastAPI)\par}
+\vspace{0.6cm}
+{\large\color{gris} Proyecto \texttt{saas-pedidos-api}\par}
+\vspace{0.2cm}
+{\large\color{gris} API multi-tenant de pedidos --- FastAPI + Pydantic\par}
+
+\vspace{1.1cm}
+\includegraphics[width=13.2cm]{../capturas/informe-evidencia-endpoints.png}\par
+{\footnotesize\color{gris} Figura 1. \texttt{/docs} de la implementación: 6 operaciones y 8 schemas generados desde el código\par}
+
+\vspace{0.9cm}
+{\normalsize\textbf{Andy Alejandro} \quad \textcolor{gris}{|}\quad 17 de noviembre de 2026\par}
+
+\vspace{1.1cm}
+\begin{minipage}{0.86\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{3.2cm} X@{}}
+Alcance & 6 operaciones REST sobre \texttt{/api/\{tenant\_id\}/pedidos}: listar, obtener, registrar, cambiar estado y eliminar \\[4pt]
+Validación & \texttt{cantidad > 0} y \texttt{total > 0} declaradas en modelos Pydantic (\textbf{422} automático) \\[4pt]
+Aislamiento & Partición de datos por \texttt{tenant\_id}: un id ajeno al tenant responde \textbf{404} \\[4pt]
+Evidencia & Capturas reales de \texttt{/docs} y transcripción de 10 pruebas ejecutadas \\[4pt]
+Origen & SDD \texttt{2026-11-17-pedidos-mutaciones-validacion} \\
+\end{tabularx}
+\end{minipage}
+
+\vspace{0.9cm}
+{\footnotesize\color{gris}\textbf{Contenido}\quad
+1. Contexto \quad|\quad 2. Cuadro comparativo \quad|\quad 3. Evidencia real en \texttt{/docs} \quad|\quad
+4. Conclusión \quad|\quad 5. Nota de límites\par}
+
+\vfill
+{\color{gris}\rule{\textwidth}{0.4pt}}\par
+\vspace{0.2cm}
+{\footnotesize\color{gris} Documento de entrega \quad|\quad 2 páginas: portada + contenido \quad|\quad
+generado con \texttt{pdflatex informe-comparativo.tex}}
+\end{titlepage}
+
+% ======================= PAGINA 2: CONTENIDO =======================
 {\Large\bfseries Informe comparativo: MVC Clásico vs MVT (Django) vs API-First (FastAPI)}\par
 {\footnotesize \textbf{Proyecto \texttt{saas-pedidos-api}} --- API multi-tenant de pedidos (FastAPI + Pydantic)
 \hfill \textit{Andy Alejandro} --- 2026-11-17}\par

@@ -17,7 +17,7 @@ verificable de la arquitectura API-First, en tres bloques:
    `DELETE /api/{tenant_id}/pedidos/{pedido_id}`, con aislamiento estricto por tienda.
 2. **Validación de entrada** — reglas Pydantic que impiden registrar pedidos con
    `cantidad <= 0` o `total <= 0` (422 automático, sin lógica manual dispersa).
-3. **Informe de 1 página** — cuadro comparativo propio entre **MVC Clásico**, **MVT (Django)** y
+3. **Informe de 2 páginas** (portada + contenido) — cuadro comparativo propio entre **MVC Clásico**, **MVT (Django)** y
    **API-First (FastAPI)**, respaldado por capturas reales de la documentación interactiva `/docs`.
 
 ### Por qué
@@ -52,7 +52,7 @@ porque toca exactamente la función de resolución `tenant → pedido` que reuti
 | 6 | Corrección del `GET` por id (404 fuera del `for`) | `saas-pedidos-api/main.py` |
 | 7 | Suite de pruebas automatizadas (pytest + TestClient) | `saas-pedidos-api/tests/test_pedidos.py` |
 | 8 | Capturas reales de `/docs` (Swagger UI) | `docs/capturas/*.png` |
-| 9 | Informe de 1 página (MD + PDF) con cuadro comparativo | `docs/informe/informe-comparativo.md` / `.pdf` |
+| 9 | Informe de 2 páginas (portada + contenido; MD + PDF) con cuadro comparativo | `docs/informe/informe-comparativo.md` / `.pdf` |
 
 **Fuera de alcance** (se documenta, no se implementa)
 
@@ -77,7 +77,7 @@ porque toca exactamente la función de resolución `tenant → pedido` que reuti
 - [ ] Tenant inexistente → **404** `Tenant no encontrado` en las 5 rutas.
 - [ ] `/docs` lista los 5 endpoints con schemas, restricciones de enum y ejemplos ejecutables.
 - [ ] Suite de pruebas verde (`pytest`).
-- [ ] Informe de **1 página** con las 3 columnas comparativas y ≥2 capturas de `/docs`.
+- [ ] Informe de **2 páginas** (1 portada + 1 de contenido) con las 3 columnas comparativas y ≥2 capturas de `/docs`.
 
 ### Riesgos y mitigaciones
 
@@ -97,4 +97,4 @@ porque toca exactamente la función de resolución `tenant → pedido` que reuti
 | DELETE con aislamiento | `specs/pedidos-api.md` §4.3, §5 | B1, B3, C2 |
 | Pydantic cantidad/total > 0 | `specs/pedidos-api.md` §3 | B2, C3 |
 | `/docs` con evidencia | `specs/informe-comparativo.md` | D, F |
-| Informe 1 página comparativo | `specs/informe-comparativo.md` | E, F |
+| Informe comparativo (portada + contenido) | `specs/informe-comparativo.md` | E, F |

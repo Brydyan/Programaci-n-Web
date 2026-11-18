@@ -108,7 +108,7 @@
 
 ---
 
-## F — Informe de 1 página
+## F — Informe de 2 páginas (portada + contenido)
 
 - [x] **F1.** Escribir `docs/informe/informe-comparativo.md` con las 5 secciones de la spec §3.
   - Aceptación: incluye el cuadro comparativo de 9 criterios × 4 columnas.
@@ -116,9 +116,9 @@
   - Aceptación: cada celda es verificable por un lector técnico.
 - [x] **F3.** Insertar las 2 capturas y la transcripción de pruebas.
   - Aceptación: referencias relativas correctas a `docs/capturas/`.
-- [x] **F4.** Exportar a `docs/informe/informe-comparativo.pdf` y verificar **1 página**.
-  - `pdfinfo docs/informe/informe-comparativo.pdf | grep Pages` → `Pages: 1`
-  - Aceptación: exactamente 1 página; si sale 2, reducir cuerpo a 9 pt y recortar la conclusión.
+- [x] **F4.** Exportar a `docs/informe/informe-comparativo.pdf` y verificar **2 páginas** (portada + contenido).
+  - `pdfinfo docs/informe/informe-comparativo.pdf | grep Pages` → `Pages: 2`
+  - Aceptación: exactamente 2 páginas (1 portada + 1 de contenido); si sale 3, reducir cuerpo a 9 pt y recortar la conclusión.
 - [x] **F5.** Checklist final de la spec §8 completo.
 
 **Commit**: `docs(informe): cuadro comparativo MVC/MVT/API-First con evidencia /docs`

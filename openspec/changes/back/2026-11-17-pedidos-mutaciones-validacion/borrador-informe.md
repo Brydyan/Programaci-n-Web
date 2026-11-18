@@ -2,7 +2,7 @@
 
 > **Borrador del SDD** (`2026-11-17-pedidos-mutaciones-validacion`). El Builder lo copia a
 > `docs/informe/informe-comparativo.md`, inserta las capturas reales de `/docs` y exporta a PDF
-> de **1 página** (tareas E2–E4 y F1–F4). Texto de la tabla ya definitivo; solo faltan evidencias.
+> de **2 páginas: portada + contenido** (tareas E2–E4 y F1–F4). Texto de la tabla ya definitivo; solo faltan evidencias.
 
 **Proyecto**: `saas-pedidos-api` — API multi-tenant de pedidos (FastAPI + Pydantic), datos en memoria,
 aislamiento por `tenant_id` en la ruta.
