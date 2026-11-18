@@ -1,0 +1,94 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=1.15cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.5pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\definecolor{gris}{gray}{0.35}
+
+\begin{document}
+\small
+
+{\Large\bfseries Informe comparativo: MVC Clásico vs MVT (Django) vs API-First (FastAPI)}\par
+{\footnotesize \textbf{Proyecto \texttt{saas-pedidos-api}} --- API multi-tenant de pedidos (FastAPI + Pydantic)
+\hfill \textit{Andy Alejandro} --- 2026-11-17}\par
+{\footnotesize\color{gris} 5 rutas bajo \texttt{/api/\{tenant\_id\}/pedidos} \quad
+\texttt{cantidad > 0}, \texttt{total > 0} y catálogo de 4 estados validados en modelos Pydantic \quad
+\texttt{/docs} documenta 6 operaciones y 8 schemas \quad
+partición de datos por \texttt{tenant\_id}: un id que solo existe en \texttt{tienda\_norte} responde 404 desde \texttt{tienda\_sur}.}
+
+\medskip
+{\footnotesize\bfseries 1. Contexto.}\quad
+{\footnotesize El recurso \texttt{pedido} se expone por URL y lo consume un cliente (web/móvil), no una vista de servidor.
+La validación vive en los schemas, no en la lógica de las rutas, y el aislamiento es una propiedad estructural
+del endpoint: la resolución ocurre dentro de la partición del tenant. El cuadro responde si esto es MVC con
+FastAPI o API-First de verdad.}
+
+\medskip
+{\footnotesize\bfseries 2. Cuadro comparativo}\par
+{\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.5cm}@{}}
+\toprule
+Criterio & MVC Clásico & MVT (Django) & API-First (FastAPI) --- \textbf{este proyecto} \\
+\midrule
+Origen de la verdad & Modelo + vista: el HTML renderizado es el estado publicado & Modelo + queryset: la base de datos define el estado & Contrato OpenAPI: el JSON y sus schemas son el estado publicado \\
+Flujo de una petición & Request $\rightarrow$ Controller $\rightarrow$ modelo $\rightarrow$ vista $\rightarrow$ HTML & Request $\rightarrow$ URLconf $\rightarrow$ vista $\rightarrow$ ORM $\rightarrow$ plantilla & Request $\rightarrow$ ruta $\rightarrow$ schema Pydantic $\rightarrow$ lógica $\rightarrow$ JSON \\
+Controlador de eventos & Controller explícito (Spring MVC, Struts) & URLconf + vistas (clase o función); signals del ORM & Decorador de ruta \texttt{@app.put}; no hay controller propio \\
+Respuesta al cliente & HTML + JS/CSS; el estado vive en la vista & HTML renderizado por plantilla; DRF añade JSON & JSON tipado; el cliente decide la interfaz \\
+Contrato de datos & Beans/DTOs por caso de uso & \texttt{models.py} (ORM) + serializers de DRF & \texttt{schemas.py} con Pydantic: una clase = un contrato \\
+Validación & En controller o bean, con mensajes propios & \texttt{forms.py} y validators del modelo & \texttt{Field(gt=0)}: \textbf{422} automático y visible en \texttt{/docs} \\
+Documentación & Manual o plugin del framework & Automática (admin, DRF browsable API) & Automática: \texttt{/docs} y \texttt{/redoc} derivados del código \\
+Aislamiento multi-tenant & Sesión y roles; el esquema filtra en las queries & Esquema o BD por tenant, o filtro en managers & \texttt{tenant\_id} en la ruta + partición del storage (\textbf{datos, no seguridad}) \\
+Cuándo elegirlo & Web monolítica con SSR y equipo Java/.NET & CRUD con admin, ORM y poco boilerplate & Backend que consumen varios clientes (web, móvil, integraciones) \\
+\bottomrule
+\end{tabularx}}
+
+\medskip
+{\footnotesize\bfseries 3. Evidencia real en \texttt{/docs}}\quad
+{\footnotesize Arranque: \texttt{.venv/bin/uvicorn main:app --reload --port 8000} $\rightarrow$ \texttt{127.0.0.1:8000/docs}}\par
+{\footnotesize\centering
+\includegraphics[width=10.6cm]{capturas/informe-evidencia-endpoints.png}\par
+\smallskip
+\begin{minipage}[t]{0.49\textwidth}\centering\vspace{0pt}
+\includegraphics[width=8.3cm]{capturas/informe-evidencia-validacion.png}\\[1pt]
+{\scriptsize\textbf{POST con \texttt{cantidad: 0} $\rightarrow$ 422 \texttt{greater\_than} en \texttt{body.cantidad}}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering\vspace{0pt}
+\includegraphics[width=8.3cm]{capturas/informe-evidencia-estado.png}\\[1pt]
+{\scriptsize\textbf{PUT estado $\rightarrow$ 200 y pedido actualizado a \texttt{"Pagado"}}}
+\end{minipage}\par}
+
+\begin{Verbatim}[fontsize=\scriptsize, baselinestretch=0.95]
+POST /api/tienda_norte/pedidos  {"cantidad": 0}            -> 422  {"type":"greater_than","loc":["body","cantidad"]}
+POST /api/tienda_norte/pedidos  {"total": -10}             -> 422  {"type":"greater_than","loc":["body","total"]}
+POST /api/tienda_norte/pedidos  payload válido             -> 201  {"pedido":{"id":4,"estado":"Pendiente"}}
+PUT  /api/tienda_norte/pedidos/1/estado {"estado":"Pagado"} -> 200  {"pedido":{...,"estado":"Pagado"}}
+PUT  /api/tienda_norte/pedidos/1/estado {"estado":"Enviad"} -> 422  {"type":"literal_error"}
+DELETE /api/tienda_norte/pedidos/1                        -> 200  {"mensaje":"Pedido eliminado"}
+DELETE /api/tienda_norte/pedidos/1 (repetido)             -> 404  {"detail":"Pedido no encontrado"}
+DELETE /api/tienda_sur/pedidos/4 (id solo en tienda_norte) -> 404  (el pedido 4 de norte sigue intacto)
+\end{Verbatim}
+
+{\footnotesize\bfseries 4. Conclusión}\quad
+{\footnotesize Este proyecto es \textbf{API-First}: el contrato OpenAPI se deriva del código, la validación vive en los
+schemas Pydantic (no hay vista ni template) y \texttt{/docs} sirve de interfaz de desarrollo y verificación; el
+\texttt{tenant\_id} en la ruta hace del aislamiento una propiedad estructural. \textbf{MVC Clásico} gana cuando la
+página renderizada en servidor es el producto y el equipo trabaja en Spring/Struts; \textbf{MVT (Django)} gana con
+CRUD, admin y ORM ya resueltos (DRF cubre el consumo por API). Aquí el recurso se expone por URL para varios
+clientes: API-First reduce acoplamiento y entrega contrato verificable.}\par
+{\footnotesize\color{gris}\textbf{5. Nota de límites.} Los datos viven \textbf{en memoria} (se pierden al reiniciar) y el
+aislamiento es \textbf{partición de datos}, no frontera de seguridad: no hay autenticación y conocer un
+\texttt{tenant\_id} da acceso a sus pedidos. En producción exigirían persistencia real y control de acceso por token.}
+
+\end{document}
