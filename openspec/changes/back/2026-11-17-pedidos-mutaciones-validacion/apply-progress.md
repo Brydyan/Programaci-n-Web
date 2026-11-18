@@ -27,6 +27,7 @@
 | 3 | `db1c4e8` | `feat(api): endpoints POST, PUT estado y DELETE con aislamiento por tenant` |
 | 4 | `bba3634` | `test(api): suite de validacion, mutaciones y aislamiento multi-tenant` |
 | 5 | `7287940` | `docs(api): capturas reales de /docs, transcripcion de pruebas e informe comparativo de 1 pagina` |
+| 6 | `7216a5e` | `refactor(docs): mover la carpeta docs/ a la raiz del repo` |
 
 ---
 
@@ -78,6 +79,8 @@
 | 5 | — | `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/` añadidos a `.gitignore` | El venv **no estaba ignorado**; sin esto, un `git add` de la carpeta del proyecto subía el entorno virtual completo | Corrección colateral in-scope |
 | 6 | C4 | Clases de respuesta `PedidoRespuesta`, `PedidoListaRespuesta`, `PedidoEliminadoRespuesta` | Necesarias para declarar `response_model` con las formas exactas de `specs/pedidos-api.md` §4 | — |
 | 7 | B3/D3 | `producto` pasa de `str` a `list[str]` (seed + modelo) | **Riesgo R2 asumido**: cambia la forma de las respuestas `GET` ya existentes. Sin consumidores en el repo | Pendiente de visto bueno del docente |
+| 8 | E2–F4 | **`docs/` movido de `saas-pedidos-api/` a la raíz del repo** | Indicación del usuario: la documentación es material de entrega del curso, no código de la API. Hecho con `git mv` (renames preservados); PDF recompilado desde la nueva ruta → **1 página**; enlaces relativos `capturas/...` del MD siguen válidos | Usuario |
+| 9 | — | Un `git add -A docs` stageó por error los **borrados preexistentes** de coursework ajeno (`docs/ANALISIS_FUNCIONAL_U2.md`, `docs/DEPLOYMENT.md`, `docs/datos/credenciales.*`, `backend/`, `frontend/`) | Detectado al revisar el commit: commit revertido con `git reset --soft` y rehecho con paths explícitos (`git add docs/capturas docs/informe-comparativo.*` + `git add -A saas-pedidos-api`). **Ningún archivo ajeno quedó commiteado**; los borrados preexistentes siguen sin stage, igual que antes de empezar | — |
 
 ---
 
