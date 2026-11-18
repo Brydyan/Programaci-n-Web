@@ -33,17 +33,17 @@ FastAPI, o API-First de verdad?
 
 **6 operaciones y 8 schemas documentados** (Swagger UI, captura propia):
 
-![Swagger UI con las 6 operaciones y los 8 schemas](capturas/informe-evidencia-endpoints.png)
+![Swagger UI con las 6 operaciones y los 8 schemas](../capturas/informe-evidencia-endpoints.png)
 
 **Prueba 1 — la regla `cantidad > 0` bloquea el registro (422 de Pydantic):**
 
-![POST con cantidad 0 devuelve 422 greater_than](capturas/informe-evidencia-validacion.png)
+![POST con cantidad 0 devuelve 422 greater_than](../capturas/informe-evidencia-validacion.png)
 
 **Prueba 2 — el cambio de estado responde 200 y devuelve el pedido actualizado:**
 
-![PUT estado responde 200 con estado Pagado](capturas/informe-evidencia-estado.png)
+![PUT estado responde 200 con estado Pagado](../capturas/informe-evidencia-estado.png)
 
-**Transcripción de las pruebas ejecutadas** (`capturas/pruebas.txt`):
+**Transcripción de las pruebas ejecutadas** (`../capturas/pruebas.txt`):
 
 ```
 POST /api/tienda_norte/pedidos  {"cantidad": 0}      -> 422  {"type":"greater_than","loc":["body","cantidad"]}

@@ -110,14 +110,14 @@
 
 ## F — Informe de 1 página
 
-- [x] **F1.** Escribir `docs/informe-comparativo.md` con las 5 secciones de la spec §3.
+- [x] **F1.** Escribir `docs/informe/informe-comparativo.md` con las 5 secciones de la spec §3.
   - Aceptación: incluye el cuadro comparativo de 9 criterios × 4 columnas.
 - [x] **F2.** Completar las celdas con rigor (artefactos reales, 422, partición vs seguridad) — sin relleno.
   - Aceptación: cada celda es verificable por un lector técnico.
 - [x] **F3.** Insertar las 2 capturas y la transcripción de pruebas.
   - Aceptación: referencias relativas correctas a `docs/capturas/`.
-- [x] **F4.** Exportar a `docs/informe-comparativo.pdf` y verificar **1 página**.
-  - `pdfinfo docs/informe-comparativo.pdf | grep Pages` → `Pages: 1`
+- [x] **F4.** Exportar a `docs/informe/informe-comparativo.pdf` y verificar **1 página**.
+  - `pdfinfo docs/informe/informe-comparativo.pdf | grep Pages` → `Pages: 1`
   - Aceptación: exactamente 1 página; si sale 2, reducir cuerpo a 9 pt y recortar la conclusión.
 - [x] **F5.** Checklist final de la spec §8 completo.
 
