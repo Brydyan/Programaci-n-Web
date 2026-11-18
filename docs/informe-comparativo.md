@@ -43,7 +43,7 @@ FastAPI, o API-First de verdad?
 
 ![PUT estado responde 200 con estado Pagado](capturas/informe-evidencia-estado.png)
 
-**Transcripción de las pruebas ejecutadas** (`docs/capturas/pruebas.txt`):
+**Transcripción de las pruebas ejecutadas** (`capturas/pruebas.txt`):
 
 ```
 POST /api/tienda_norte/pedidos  {"cantidad": 0}      -> 422  {"type":"greater_than","loc":["body","cantidad"]}

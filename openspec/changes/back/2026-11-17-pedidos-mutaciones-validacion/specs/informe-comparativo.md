@@ -1,7 +1,7 @@
 # Spec — Informe comparativo MVC / MVT / API-First (1 página)
 
 **SDD**: `2026-11-17-pedidos-mutaciones-validacion`
-**Entregables**: `saas-pedidos-api/docs/informe-comparativo.md`, `.pdf`, `docs/capturas/*.png`
+**Entregables**: `docs/informe-comparativo.md`, `.pdf`, `docs/capturas/*.png` (raíz del repo)
 
 ---
 
