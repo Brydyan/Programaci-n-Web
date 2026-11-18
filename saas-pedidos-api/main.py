@@ -51,6 +51,12 @@ class PedidoListaRespuesta(BaseModel):
     pedidos: list[PedidoSalida]
 
 
+class PedidoEliminadoRespuesta(BaseModel):
+    tenant_id: str
+    pedido_id: int
+    mensaje: str
+
+
 # Simulacion en memoria particionada por Tenant(Inquilino)
 BD_MEMORIA_PEDIDOS = {
     "tienda_norte" : [
@@ -96,3 +102,31 @@ async def listar_pedidos_por_tenant(tenant_id: str):
 async def buscar_pedido_por_id(tenant_id: str, pedido_id: int):
     pedidos, indice = _resolver_pedido(tenant_id, pedido_id)
     return {"tenant_id": tenant_id, "pedido": pedidos[indice]}
+
+@app.post("/api/{tenant_id}/pedidos", response_model=PedidoRespuesta, status_code=201)
+async def registrar_pedido(tenant_id: str, pedido: PedidoEntrada):
+    if tenant_id not in BD_MEMORIA_PEDIDOS:
+        raise HTTPException(status_code=404, detail="Tenant no encontrado")
+    pedidos = BD_MEMORIA_PEDIDOS[tenant_id]
+    nuevo_pedido = {
+        "id": _siguiente_id(pedidos),
+        "cliente_final": pedido.cliente_final,
+        "producto": pedido.producto,
+        "cantidad": pedido.cantidad,
+        "total": pedido.total,
+        "estado": "Pendiente"
+    }
+    pedidos.append(nuevo_pedido)
+    return {"tenant_id": tenant_id, "pedido": nuevo_pedido}
+
+@app.put("/api/{tenant_id}/pedidos/{pedido_id}/estado", response_model=PedidoRespuesta)
+async def cambiar_estado_pedido(tenant_id: str, pedido_id: int, estado: PedidoEstadoEntrada):
+    pedidos, indice = _resolver_pedido(tenant_id, pedido_id)
+    pedidos[indice]["estado"] = estado.estado
+    return {"tenant_id": tenant_id, "pedido": pedidos[indice]}
+
+@app.delete("/api/{tenant_id}/pedidos/{pedido_id}", response_model=PedidoEliminadoRespuesta)
+async def eliminar_pedido(tenant_id: str, pedido_id: int):
+    pedidos, indice = _resolver_pedido(tenant_id, pedido_id)
+    del pedidos[indice]
+    return {"tenant_id": tenant_id, "pedido_id": pedido_id, "mensaje": "Pedido eliminado"}
