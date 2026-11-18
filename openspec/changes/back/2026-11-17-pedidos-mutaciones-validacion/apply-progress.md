@@ -14,7 +14,7 @@
 | Schemas OpenAPI | 2 (HTTPValidationError, ValidationError) | **8** (+ PedidoEntrada, PedidoEstadoEntrada, PedidoSalida, PedidoRespuesta, PedidoListaRespuesta, PedidoEliminadoRespuesta) |
 | Evidencia `/docs` | 0 | **3 capturas** propias + transcripción de 10 pruebas |
 | Informe | inexistente | `docs/informe/informe-comparativo.md` + `.pdf` (**2 páginas A4**: portada + contenido, verificado) |
-| Commits | — | **5** en `feature/pedidos-mutaciones-validacion` |
+| Commits | — | **8** en `feature/pedidos-mutaciones-validacion` |
 
 ---
 
@@ -28,6 +28,8 @@
 | 4 | `bba3634` | `test(api): suite de validacion, mutaciones y aislamiento multi-tenant` |
 | 5 | `7287940` | `docs(api): capturas reales de /docs, transcripcion de pruebas e informe comparativo de 1 pagina` |
 | 6 | `7216a5e` | `refactor(docs): mover la carpeta docs/ a la raiz del repo` |
+| 7 | `4ff7a5b` | `refactor(docs): agrupar el informe en docs/informe/ con su fuente .tex` |
+| 8 | `023e8af` | `docs(informe): portada propia y contenido en 2 paginas` |
 
 ---
 
@@ -60,7 +62,7 @@
 | F1 Informe MD | ☑ | `7287940` | `docs/informe/informe-comparativo.md` | 5 secciones + cuadro de 9 criterios × 4 columnas | — |
 | F2 Rigor de las celdas | ☑ | `7287940` | Revisión del cuadro | Cada celda nombra artefactos reales (Controller, `views.py`, `schemas.py`, 422) | — |
 | F3 Capturas en el informe | ☑ | `7287940` | Rutas relativas `capturas/...` | 3 imágenes insertadas y verificadas en el PDF | — |
-| F4 PDF de 2 páginas | ☑ | `7287940` | `pdfinfo docs/informe/informe-comparativo.pdf` | **Pages: 2**, Page size A4 (595×842 pt): portada + contenido | Fuente `.tex` añadida (desviación #3); portada añadida (desviación #11) |
+| F4 PDF de 2 páginas | ☑ | `7287940` + `023e8af` | `pdfinfo docs/informe/informe-comparativo.pdf` | **Pages: 2**, Page size A4 (595×842 pt): portada + contenido | Fuente `.tex` añadida (desviación #3); portada añadida (desviación #11) |
 | F5 Checklist de la spec | ☑ | `7287940` | `specs/informe-comparativo.md` §8 | 7/7 puntos cumplidos | — |
 | G1 Progress completo | ☑ | — | Este archivo | Tablas, commits, notas y desviaciones | — |
 | G2 pytest verde + repo limpio | ☑ | — | `pytest -q && git status --short -- saas-pedidos-api openspec` | 17 passed; sin pendientes en mis rutas | Working tree del repo raíz con borrados preexistentes ajenos: **no tocados** |
