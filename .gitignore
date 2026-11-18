@@ -47,3 +47,14 @@ Practica06-Fase3/
 Practica06-Fase4/
 Leccion/
 Tareas/
+
+# Personal
+.atl/
+.claude/
+
+# Python (saas-pedidos-api)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
