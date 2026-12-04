@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Listeners\LogFailedJob;
+use App\Tenancy\TenantManager;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
-
-use App\Tenancy\TenantManager;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,14 +26,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Event::listen(JobFailed::class, LogFailedJob::class);
+
         if (app()->isLocal()) {
             DB::listen(function (QueryExecuted $query) {
-                // Log::info($query->sql, [
-                //     'bindings' => $query->bindings,
-                //     'time_ms'  => $query->time,
-                // ]);
-                Log::info("[{$query->time}ms] " . $query->toRawSql());
+                Log::info("[{$query->time}ms] ".$query->toRawSql());
             });
         }
     }

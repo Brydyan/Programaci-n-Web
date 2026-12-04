@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Traits\WithRelations;
+use App\Support\PerformanceCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,6 +12,22 @@ class Order extends Model
 {
     use BelongsToTenant;
     use HasFactory;
+    use WithRelations;
+
+    protected static function booted(): void
+    {
+        static::created(function (Order $order): void {
+            PerformanceCache::flushTenantOrders((int) $order->tenant_id);
+        });
+
+        static::updated(function (Order $order): void {
+            PerformanceCache::flushTenantOrders((int) $order->tenant_id);
+        });
+
+        static::deleted(function (Order $order): void {
+            PerformanceCache::flushTenantOrders((int) $order->tenant_id);
+        });
+    }
 
     public const STATUS_PENDING = 'pending';
     public const STATUS_CONFIRMED = 'confirmed';

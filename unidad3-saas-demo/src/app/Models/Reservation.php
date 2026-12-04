@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Models\Traits\WithRelations;
+use App\Support\PerformanceCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,6 +12,22 @@ class Reservation extends Model
 {
     use BelongsToTenant;
     use HasFactory;
+    use WithRelations;
+
+    protected static function booted(): void
+    {
+        static::created(function (Reservation $reservation): void {
+            PerformanceCache::flushTenantReservations((int) $reservation->tenant_id);
+        });
+
+        static::updated(function (Reservation $reservation): void {
+            PerformanceCache::flushTenantReservations((int) $reservation->tenant_id);
+        });
+
+        static::deleted(function (Reservation $reservation): void {
+            PerformanceCache::flushTenantReservations((int) $reservation->tenant_id);
+        });
+    }
 
     protected $fillable = [
         'customer_name',

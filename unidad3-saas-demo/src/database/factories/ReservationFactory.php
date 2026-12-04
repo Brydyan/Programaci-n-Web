@@ -29,6 +29,11 @@ class ReservationFactory extends Factory
         ];
     }
 
+    public function draft(): static
+    {
+        return $this->state(fn () => ['status' => Reservation::STATUS_DRAFT]);
+    }
+
     public function confirmed(): static
     {
         return $this->state(fn () => ['status' => Reservation::STATUS_CONFIRMED]);
