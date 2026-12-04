@@ -1,0 +1,176 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Reservation;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Tenancy\TenantManager;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ReservationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeTenantContext(): array
+    {
+        $tenant = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $user = User::factory()->create(['tenant_id' => $tenant->id]);
+        app(TenantManager::class)->setTenant($tenant);
+        $this->actingAs($user);
+
+        return [$tenant, $user];
+    }
+
+    public function test_index_returns_paginated_active_reservations(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        Reservation::factory()->count(2)->create(['tenant_id' => $tenant->id, 'status' => Reservation::STATUS_DRAFT]);
+        Reservation::factory()->create(['tenant_id' => $tenant->id, 'status' => Reservation::STATUS_CANCELLED]);
+
+        $response = $this->getJson('/reservations');
+
+        $response->assertOk()
+            ->assertJsonPath('pagination.total', 2)
+            ->assertJsonCount(2, 'data');
+    }
+
+    public function test_store_creates_draft_reservation(): void
+    {
+        $this->makeTenantContext();
+        $payload = [
+            'customer_name' => 'Maria',
+            'email' => 'maria@example.com',
+            'phone' => '+51 999 111 222',
+            'date' => now()->addDay()->toDateString(),
+            'time' => '14:30',
+            'duration' => 60,
+            'quantity' => 2,
+            'notes' => 'Ventana',
+        ];
+
+        $response = $this->postJson('/reservations', $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('customer_name', 'Maria')
+            ->assertJsonPath('status', Reservation::STATUS_DRAFT);
+
+        $this->assertDatabaseHas('reservations', [
+            'customer_name' => 'Maria',
+            'status' => Reservation::STATUS_DRAFT,
+        ]);
+    }
+
+    public function test_store_rejects_invalid_quantity_duration_and_past_date(): void
+    {
+        $this->makeTenantContext();
+
+        $response = $this->postJson('/reservations', [
+            'customer_name' => 'X',
+            'date' => now()->subDay()->toDateString(),
+            'time' => '14:30',
+            'duration' => 0,
+            'quantity' => 0,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['date', 'duration', 'quantity']);
+    }
+
+    public function test_store_rejects_conflicting_slot(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $date = now()->addDays(2)->toDateString();
+        Reservation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'date' => $date,
+            'time' => '14:30',
+            'duration' => 60,
+            'status' => Reservation::STATUS_CONFIRMED,
+        ]);
+
+        $response = $this->postJson('/reservations', [
+            'customer_name' => 'Otro',
+            'date' => $date,
+            'time' => '14:45',
+            'duration' => 60,
+            'quantity' => 1,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['availability']);
+    }
+
+    public function test_cancelled_reservation_does_not_block_slot(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $date = now()->addDays(3)->toDateString();
+        Reservation::factory()->cancelled()->create([
+            'tenant_id' => $tenant->id,
+            'date' => $date,
+            'time' => '14:30',
+            'duration' => 60,
+        ]);
+
+        $response = $this->postJson('/reservations', [
+            'customer_name' => 'Libre',
+            'date' => $date,
+            'time' => '14:30',
+            'duration' => 60,
+            'quantity' => 1,
+        ]);
+
+        $response->assertCreated();
+    }
+
+    public function test_update_status_valid_transitions_and_invalid_transition(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $reservation = Reservation::factory()->create(['tenant_id' => $tenant->id, 'status' => Reservation::STATUS_DRAFT]);
+
+        $ok = $this->putJson("/reservations/{$reservation->id}/status", ['status' => Reservation::STATUS_CONFIRMED]);
+        $ok->assertOk()->assertJsonPath('status', Reservation::STATUS_CONFIRMED);
+
+        $bad = $this->putJson("/reservations/{$reservation->id}/status", ['status' => Reservation::STATUS_DRAFT]);
+        $bad->assertStatus(422)->assertJsonValidationErrors(['status']);
+    }
+
+    public function test_destroy_soft_cancels_reservation(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $reservation = Reservation::factory()->confirmed()->create(['tenant_id' => $tenant->id]);
+
+        $response = $this->deleteJson("/reservations/{$reservation->id}");
+
+        $response->assertNoContent();
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation->id,
+            'status' => Reservation::STATUS_CANCELLED,
+        ]);
+    }
+
+    public function test_tenant_isolation_blocks_cross_tenant_access(): void
+    {
+        $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $globex = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
+        $ana = User::factory()->create(['tenant_id' => $acme->id]);
+        $secret = Reservation::factory()->create(['tenant_id' => $globex->id, 'customer_name' => 'Secret']);
+
+        app(TenantManager::class)->setTenant($acme);
+        $this->actingAs($ana);
+
+        $this->getJson("/reservations/{$secret->id}")->assertNotFound();
+        $this->getJson('/reservations')->assertOk()->assertDontSee('Secret');
+    }
+
+    public function test_completed_is_final_state(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $reservation = Reservation::factory()->completed()->create(['tenant_id' => $tenant->id]);
+
+        $response = $this->putJson("/reservations/{$reservation->id}/status", ['status' => Reservation::STATUS_CONFIRMED]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors(['status']);
+    }
+}
