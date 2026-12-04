@@ -173,4 +173,47 @@ class ReservationTest extends TestCase
 
         $response->assertStatus(422)->assertJsonValidationErrors(['status']);
     }
+
+    public function test_show_returns_404_for_nonexistent_reservation(): void
+    {
+        $this->makeTenantContext();
+
+        $response = $this->getJson('/reservations/999999');
+
+        $response->assertNotFound();
+    }
+
+    public function test_index_filters_by_date_range(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $date1 = now()->addDay()->toDateString();
+        $date2 = now()->addDays(5)->toDateString();
+        $date3 = now()->addDays(10)->toDateString();
+
+        Reservation::factory()->create(['tenant_id' => $tenant->id, 'date' => $date1]);
+        Reservation::factory()->create(['tenant_id' => $tenant->id, 'date' => $date2]);
+        Reservation::factory()->create(['tenant_id' => $tenant->id, 'date' => $date3]);
+
+        $response = $this->getJson("/reservations?date_from={$date1}&date_to={$date2}");
+
+        $response->assertOk()
+            ->assertJsonPath('pagination.total', 2);
+    }
+
+    public function test_store_allows_optional_email_and_phone(): void
+    {
+        $this->makeTenantContext();
+
+        $response = $this->postJson('/reservations', [
+            'customer_name' => 'John Doe',
+            'date' => now()->addDay()->toDateString(),
+            'time' => '14:30',
+            'duration' => 60,
+            'quantity' => 1,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('customer_name', 'John Doe')
+            ->assertJsonPath('email', null);
+    }
 }

@@ -1,0 +1,2 @@
+[ 1460717ms] [ERROR] Failed to load resource: net::ERR_EMPTY_RESPONSE @ http://localhost:5173/resources/css/app.css?t=1795359158113:1
+[ 1460718ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:1078

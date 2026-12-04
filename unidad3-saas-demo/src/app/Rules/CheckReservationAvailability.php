@@ -13,6 +13,13 @@ class CheckReservationAvailability implements ValidationRule
     {
     }
 
+    /**
+     * Validar disponibilidad de horario (D2: mitigación de portabilidad).
+     *
+     * SDD2 D2 decisión: validación en app + índice lookup DB (no unique parcial por portabilidad SQLite/MySQL).
+     * Índice `idx_reservations_conflict_lookup(tenant_id, date, time, status)` acelera búsqueda.
+     * Lógica de solapamiento: start < existingEnd && end > existingStart.
+     */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_array($value)) {
