@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Order\StoreOrderRequest;
 use App\Http\Requests\Order\UpdateOrderStatusRequest;
+use App\Jobs\SendConfirmationEmail;
 use App\Models\Order;
+use App\Support\PerformanceCache;
+use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,23 +16,35 @@ class OrderController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Order::query()->with('tenant');
+        $tenantId = (int) app(TenantManager::class)->id();
+        $page = max(1, (int) $request->integer('page', 1));
+        $perPage = max(1, (int) $request->integer('per_page', 50));
+        $status = $request->filled('status') ? $request->string('status')->toString() : null;
+        $cacheKey = PerformanceCache::orderIndexKey((int) $tenantId, $page, $perPage, $status);
 
-        if ($request->filled('status')) {
-            $query->byStatus($request->string('status')->toString());
-        }
+        $payload = PerformanceCache::listingStore()
+            ->tags(["tenant:{$tenantId}:orders"])
+            ->remember($cacheKey, PerformanceCache::ORDERS_TTL, function () use ($request, $perPage, $status) {
+                $query = Order::query()->withRelations();
 
-        $orders = $query->recent()->paginate((int) $request->integer('per_page', 50));
+                if ($status !== null) {
+                    $query->byStatus($status);
+                }
 
-        return response()->json([
-            'data' => $orders->items(),
-            'pagination' => [
-                'current_page' => $orders->currentPage(),
-                'per_page' => $orders->perPage(),
-                'total' => $orders->total(),
-                'last_page' => $orders->lastPage(),
-            ],
-        ]);
+                $orders = $query->recent()->paginate($perPage);
+
+                return [
+                    'data' => $orders->items(),
+                    'pagination' => [
+                        'current_page' => $orders->currentPage(),
+                        'per_page' => $orders->perPage(),
+                        'total' => $orders->total(),
+                        'last_page' => $orders->lastPage(),
+                    ],
+                ];
+            });
+
+        return response()->json($payload);
     }
 
     public function show(Order $order): JsonResponse
@@ -43,6 +58,7 @@ class OrderController extends Controller
         $data['status'] = $data['status'] ?? Order::STATUS_PENDING;
 
         $order = Order::create($data);
+        SendConfirmationEmail::dispatch($order);
 
         return response()->json($order->load('tenant'), 201);
     }

@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Reservation\StoreReservationRequest;
 use App\Http\Requests\Reservation\UpdateReservationStatusRequest;
+use App\Jobs\SendReservationConfirmation;
 use App\Models\Reservation;
+use App\Support\PerformanceCache;
+use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,34 +16,48 @@ class ReservationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Reservation::query()->with('tenant')->active();
+        $tenantId = (int) app(TenantManager::class)->id();
+        $page = max(1, (int) $request->integer('page', 1));
+        $perPage = max(1, (int) $request->integer('per_page', 50));
+        $status = $request->filled('status') ? $request->string('status')->toString() : null;
+        $dateFrom = $request->filled('date_from') ? $request->date('date_from')->format('Y-m-d') : null;
+        $dateTo = $request->filled('date_to') ? $request->date('date_to')->format('Y-m-d') : null;
+        $cacheKey = PerformanceCache::reservationIndexKey((int) $tenantId, $page, $perPage, $status, $dateFrom, $dateTo);
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
-        }
+        $payload = PerformanceCache::listingStore()
+            ->tags(["tenant:{$tenantId}:reservations"])
+            ->remember($cacheKey, PerformanceCache::RESERVATIONS_TTL, function () use ($perPage, $status, $dateFrom, $dateTo) {
+                $query = Reservation::query()->withRelations()->active();
 
-        if ($request->filled('date_from')) {
-            $query->whereDate('date', '>=', $request->date('date_from')->format('Y-m-d'));
-        }
+                if ($status !== null) {
+                    $query->where('status', $status);
+                }
 
-        if ($request->filled('date_to')) {
-            $query->whereDate('date', '<=', $request->date('date_to')->format('Y-m-d'));
-        }
+                if ($dateFrom !== null) {
+                    $query->whereDate('date', '>=', $dateFrom);
+                }
 
-        $reservations = $query
-            ->orderBy('date')
-            ->orderBy('time')
-            ->paginate((int) $request->integer('per_page', 50));
+                if ($dateTo !== null) {
+                    $query->whereDate('date', '<=', $dateTo);
+                }
 
-        return response()->json([
-            'data' => $reservations->items(),
-            'pagination' => [
-                'current_page' => $reservations->currentPage(),
-                'per_page' => $reservations->perPage(),
-                'total' => $reservations->total(),
-                'last_page' => $reservations->lastPage(),
-            ],
-        ]);
+                $reservations = $query
+                    ->orderBy('date')
+                    ->orderBy('time')
+                    ->paginate($perPage);
+
+                return [
+                    'data' => $reservations->items(),
+                    'pagination' => [
+                        'current_page' => $reservations->currentPage(),
+                        'per_page' => $reservations->perPage(),
+                        'total' => $reservations->total(),
+                        'last_page' => $reservations->lastPage(),
+                    ],
+                ];
+            });
+
+        return response()->json($payload);
     }
 
     public function show(Reservation $reservation): JsonResponse
@@ -70,7 +87,12 @@ class ReservationController extends Controller
             $reservation->update(['status' => $status]);
         }
 
-        return response()->json($reservation->fresh()->load('tenant'));
+        $fresh = $reservation->fresh()->load('tenant');
+        if ($status === Reservation::STATUS_CONFIRMED) {
+            SendReservationConfirmation::dispatch($fresh);
+        }
+
+        return response()->json($fresh);
     }
 
     public function destroy(Reservation $reservation): Response
