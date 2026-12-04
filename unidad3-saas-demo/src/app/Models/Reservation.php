@@ -56,6 +56,11 @@ class Reservation extends Model
         return in_array($newStatus, $transitions[$this->status] ?? [], true);
     }
 
+    public function cancel(): void
+    {
+        $this->update(['status' => self::STATUS_CANCELLED]);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', '!=', self::STATUS_CANCELLED);
