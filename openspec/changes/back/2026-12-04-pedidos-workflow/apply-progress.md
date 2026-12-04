@@ -15,5 +15,12 @@
 - Tests pgsql: `OrderTest` 10/10 pass, 31 assertions.
 - Perf: 1000 rows, 3 queries, ~3.66ms.
 
+## Commits
+- `819934d` `feat(sdd): implement SDD1-SDD3 with documentation`
+- `0e1a190` `feat(sdd1): migration + model for orders workflow (tasks A-B)`
+
+## Estado Final
+✅ **CONFORM** — Spec 100%, Mutations 7/7, Tests 10/10 (31 assertions)
+
 ## Notes
 - Fix de entorno test compartido: `TenantFactory` + `HasFactory` en `Tenant`.
