@@ -16,8 +16,18 @@ trait BelongsToTenant
     public static function bootBelongsToTenant(): void
     {
         static::addGlobalScope('tenant', function (Builder $query): void {
-            if ($id = app(TenantManager::class)->id()) {
+            $id = app(TenantManager::class)->id();
+
+            if ($id !== null) {
                 $query->where($query->getModel()->getTable().'.tenant_id', $id);
+
+                return;
+            }
+
+            // Fail closed on HTTP requests without tenant context. Console/queue
+            // jobs may query without a manager when they filter by tenant_id.
+            if (! app()->runningInConsole()) {
+                $query->whereRaw('1 = 0');
             }
         });
 
