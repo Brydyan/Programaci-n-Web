@@ -82,6 +82,8 @@ Esto inicia:
 | `app` | `8000` | `php artisan serve` |
 | `vite` | `5173` | Dev server Vite (HMR). Corre `npm install` automáticamente al iniciar |
 | `db` | `5432` | PostgreSQL (`saas_demo` / `saas` / `secret`) |
+| `redis` | `6379` | Caché y backend de colas |
+| `queue-worker` | — | Worker `php artisan queue:work redis` (procesa jobs en segundo plano) |
 
 ### 5. Ejecutar migraciones
 
@@ -122,11 +124,60 @@ docker compose down -v
 
 > En Windows/Git Bash usar siempre el flag `-T` con `exec`/`run` para evitar el error `the input device is not a TTY`. Para sesiones interactivas (`tinker`, `bash`), omitir `-T`.
 
+## Caché y colas (Redis)
+
+El listado de pedidos y reservas usa tags de caché, por lo que requiere un store
+taggable (`redis`). Las colas también usan `redis`.
+
+En Docker, `docker-compose.yml` ya define `CACHE_STORE=redis` y
+`QUEUE_CONNECTION=redis` para `app` y `queue-worker`; no hay que tocar nada.
+
+Si ejecutas fuera de Docker, tu `.env` debe incluir:
+
+```dotenv
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+REDIS_CLIENT=predis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+Si `CACHE_STORE` no es taggable (por ejemplo `database`), `PerformanceCache`
+lanza `RuntimeException` al intentar invalidar listados. No uses `database`
+para caché en este proyecto.
+
+```bash
+# Worker de colas (logs)
+docker compose logs -f queue-worker
+
+# Jobs fallidos / reintentar
+docker compose exec -T app php artisan queue:failed
+docker compose exec -T app php artisan queue:retry all
+
+# Verificar que Redis responde
+docker compose exec -T redis redis-cli ping
+```
+
+## Aislamiento por tenant
+
+Regla: **toda ruta de datos requiere tenant**. El tenant se resuelve del
+subdominio (`{slug}.localhost`).
+
+- El middleware `EnsureTenantContext` protege `/projects`, `/tasks`, `/contacts`,
+  `/reservations` y `/orders`.
+- Sin tenant resuelto: JSON → `400`; HTML → redirect al subdominio del usuario
+  autenticado (o `404` si no tiene organización).
+- `BelongsToTenant` aplica el global scope por `tenant_id`. En HTTP sin contexto
+  falla cerrado (`where 1 = 0`); en consola/queue se permite la ausencia cuando
+  la query filtra `tenant_id` explícito (por ejemplo `GenerateReport`).
+- `/dashboard` mantiene su redirect propio; `/` y las rutas de auth siguen en el
+  dominio central.
+
 ## Estructura
 
 ```
 unidad3-saas-demo/
-├── docker-compose.yml      # servicios app / vite / db
+├── docker-compose.yml      # servicios app / queue-worker / vite / db / redis
 ├── docker/app/Dockerfile   # PHP 8.4 + extensiones pgsql + Node
 ├── src/                    # aplicación Laravel 13
 ├── requerimientos.md       # checklist de requisitos (fuente de verdad del avance)
@@ -145,4 +196,6 @@ unidad3-saas-demo/
 | App lenta (requests de varios segundos) | Ya mitigado: volumen nativo para `vendor/`, opcache habilitado, `PHP_CLI_SERVER_WORKERS=4`. Si aún es lento, activar **VirtioFS** en Docker Desktop → Settings → General → file sharing |
 | `Failed opening vendor/autoload.php` | El volumen `vendor` está vacío → `docker compose run --rm -T app composer install` |
 | `Nothing to migrate` | Las migraciones ya corrieron; verificar tablas con `docker compose exec -T db psql -U saas -d saas_demo -c "\dt"` |
+| Los jobs no se procesan | Confirmar que `queue-worker` está arriba: `docker compose ps`; si no, `docker compose up -d queue-worker` y revisar `docker compose logs -f queue-worker` |
+| `RuntimeException ... does not support tags` | `CACHE_STORE` no es taggable; definir `CACHE_STORE=redis` en el entorno |
 | Reset completo | `docker compose down -v && docker compose up -d` y repetir pasos 5-6 |
