@@ -1,0 +1,556 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{parskip}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={Informe de desarrollo integral del backend},
+    pdfauthor={Equipo de desarrollo}
+}
+
+\lstdefinestyle{code}{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!5},
+    rulecolor=\color{gray!40},
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true
+}
+
+\title{
+    \textbf{Informe de desarrollo integral del backend}\\
+    \large Procesamiento de flujos de pedidos y reservas en Laravel\\
+    \normalsize Metodologías SDD y ODD
+}
+\author{Equipo de desarrollo}
+\date{9 de diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este informe documenta el desarrollo del backend de un sistema SaaS académico
+construido con Laravel, orientado al procesamiento de flujos de trabajo de
+pedidos y reservas. Se explica cómo se combinaron \emph{Spec-Driven Development}
+(SDD) para definir el comportamiento esperado y \emph{ODD} (documento operativo
+de desarrollo) para corregir hallazgos posteriores a la verificación. También se
+describen las decisiones de arquitectura, multi-tenancy, concurrencia, caché,
+colas y las medidas adoptadas para controlar la latencia.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------------------
+\section{Resumen ejecutivo}
+
+Se desarrolló el backend de dos flujos de trabajo sobre una aplicación Laravel
+multi-tenant: procesamiento de pedidos y gestión de reservas. El trabajo incluyó
+modelos, controladores, validaciones, migraciones, políticas de aislamiento por
+tenant, caché de listados, colas para tareas asíncronas y pruebas automatizadas.
+
+El proceso se organizó en dos capas metodológicas complementarias:
+
+\begin{itemize}
+    \item \textbf{SDD} para especificar cada funcionalidad antes de implementarla:
+    propuesta, diseño, especificaciones de comportamiento y tareas.
+    \item \textbf{ODD} para atender, después de la verificación, los problemas
+    concretos detectados: severidad, alcance acotado (A--F), checklist,
+    evidencia y \texttt{apply-progress}.
+\end{itemize}
+
+El resultado principal fue un backend funcional con flujos de estado
+explícitos, aislamiento por tenant, control de concurrencia en reservas,
+paginación acotada y pruebas de regresión. La suite completa quedó en
+\textbf{70 de 71 pruebas aprobadas}; el único fallo es una prueba preexistente
+del registro de usuarios, ajena a los cambios de este trabajo.
+
+% ---------------------------------------------------------------------------
+\section{Contexto y alcance}
+
+\subsection{Enunciado de la actividad}
+
+La consigna solicitaba:
+
+\begin{quote}
+Desarrollo integral del backend para procesar flujos de trabajo específicos
+(ej. sistema de procesamiento de pedidos en línea o reservas). Desarrollar en
+Laravel, tomar en cuenta problemas de latencia al levantar.
+\end{quote}
+
+Se interpretó como la construcción de un backend capaz de recibir, validar,
+persistir y hacer transicionar pedidos y reservas, con dos preocupaciones
+transversales: el aislamiento entre inquilinos (\emph{tenants}) y el
+comportamiento bajo carga o concurrencia.
+
+\subsection{Alcance implementado}
+
+El alcance efectivo fue:
+
+\begin{itemize}
+    \item CRUD de pedidos y reservas con rutas JSON bajo autenticación.
+    \item Máquinas de estado para pedidos y reservas.
+    \item Aislamiento multi-tenant en resolución de contexto, consultas y colas.
+    \item Caché de listados en Redis y colas para envío de confirmaciones.
+    \item Control de concurrencia en la creación y confirmación de reservas.
+    \item Pruebas de integración, concurrencia y aislamiento.
+    \item Correcciones posteriores a la verificación mediante documentos ODD.
+\end{itemize}
+
+No se construyó una interfaz visual nueva: el entregable principal fue el
+backend y su contrato JSON. Por esa razón, las guías de diseño de interfaz no
+aportan al núcleo del cambio, aunque sí se cuidaron los mensajes, códigos HTTP y
+la documentación del contrato.
+
+% ---------------------------------------------------------------------------
+\section{Arquitectura y stack tecnológico}
+
+\subsection{Stack}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{4.2cm}p{8.5cm}@{}}
+\toprule
+\textbf{Componente} & \textbf{Detalle} \\
+\midrule
+Framework & Laravel 13.43.0 (PHP 8.5 en el host; imagen Docker PHP 8.4) \\
+Lenguaje & PHP, con \texttt{composer} para dependencias \\
+Base de datos & PostgreSQL 16 (contenedor \texttt{unidad3-db}, puerto host 5434) \\
+Caché y colas & Redis 7 (contenedor \texttt{unidad3-redis}, puerto 6379) \\
+Cliente Redis & \texttt{predis/predis} \\
+Frontend base & Laravel Breeze (Blade), Alpine.js y Tailwind CSS v4 \\
+Infraestructura & Docker Compose: \texttt{app}, \texttt{queue-worker}, \texttt{vite}, \texttt{db}, \texttt{redis} \\
+Pruebas & PHPUnit a través de \texttt{php artisan test} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Organización del backend}
+
+La aplicación sigue la estructura convencional de Laravel:
+
+\begin{itemize}
+    \item \textbf{Controladores} en \path{unidad3-saas-demo/src/app/Http/Controllers}.
+    \item \textbf{Form Requests} para validación de entrada.
+    \item \textbf{Modelos Eloquent} para pedidos, reservas, tenants y usuarios.
+    \item \textbf{Middleware} \texttt{EnsureTenantContext} para resolver el tenant.
+    \item \textbf{Trait} \texttt{BelongsToTenant} para aplicar el filtro global.
+    \item \textbf{Servicios de apoyo} como \texttt{PerformanceCache} y reglas como
+    \texttt{CheckReservationAvailability}.
+    \item \textbf{Jobs} para confirmaciones por correo.
+    \item \textbf{Migraciones} e índices en PostgreSQL.
+\end{itemize}
+
+\subsection{Endpoints principales}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Método} & \textbf{Ruta} & \textbf{Uso} \\
+\midrule
+GET & \texttt{/orders} & Listar pedidos paginados \\
+GET & \texttt{/orders/\{id\}} & Ver pedido \\
+POST & \texttt{/orders} & Crear pedido \\
+PUT & \texttt{/orders/\{id\}/status} & Cambiar estado \\
+DELETE & \texttt{/orders/\{id\}} & Eliminar pedido \\
+\midrule
+GET & \texttt{/reservations} & Listar reservas activas \\
+GET & \texttt{/reservations/\{id\}} & Ver reserva \\
+POST & \texttt{/reservations} & Crear reserva en borrador \\
+PUT & \texttt{/reservations/\{id\}/status} & Cambiar estado \\
+DELETE & \texttt{/reservations/\{id\}} & Cancelar reserva \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Las rutas se mantienen como endpoints web con respuesta JSON bajo
+\texttt{auth} y \texttt{EnsureTenantContext}. No se migraron a un prefijo
+\texttt{/api/tenant/\{id\}} porque las especificaciones vigentes declaran
+\texttt{Base: /orders} y \texttt{/reservations}, y el aislamiento se resuelve
+por contexto de tenant, no por un identificador en la URL.
+
+% ---------------------------------------------------------------------------
+\section{Metodología: SDD y ODD}
+
+\subsection{Spec-Driven Development (SDD)}
+
+SDD parte de la especificación antes del código. En este proyecto cada
+funcionalidad se documentó en \path{openspec/changes/back/} con:
+
+\begin{itemize}
+    \item \texttt{proposal.md}: intención, alcance y criterios de aceptación.
+    \item \texttt{design.md}: decisiones técnicas cuando hicieron falta.
+    \item \texttt{specs/}: escenarios de comportamiento (por ejemplo,
+    \texttt{api.md}, \texttt{workflow.md}, \texttt{availability.md},
+    \texttt{indexing.md}).
+    \item \texttt{tasks.md}: descomposición en tareas ejecutables.
+    \item \texttt{apply-progress.md}: evidencia de aplicación y pruebas.
+\end{itemize}
+
+La ventaja es que el contrato queda escrito antes de la implementación:
+estados válidos, códigos HTTP, validaciones, aislamiento y criterios de
+rendimiento. Las pruebas se derivan de esos escenarios.
+
+\subsection{ODD: documento operativo de desarrollo}
+
+ODD es una capa más ligera y operativa. Se usó después de la verificación para
+corregir hallazgos concretos sin reabrir todo el ciclo SDD. Cada documento ODD
+contiene:
+
+\begin{itemize}
+    \item \textbf{Problema}: evidencia del defecto o riesgo.
+    \item \textbf{Severidad}: BLOCKER, HIGH, MEDIUM o LOW.
+    \item \textbf{Scope A--F}: tareas acotadas y verificables.
+    \item \textbf{Checklist}: estado de cada tarea.
+    \item \textbf{Criterio de aceptación}: qué debe observarse para cerrar.
+    \item \textbf{Apply progress}: cambios, pruebas, decisiones, blockers.
+\end{itemize}
+
+Las ODD ejecutadas fueron:
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{1.1cm}p{1.7cm}p{4.6cm}p{4.2cm}@{}}
+\toprule
+\textbf{ODD} & \textbf{Severidad} & \textbf{Hallazgo} & \textbf{Resultado} \\
+\midrule
+001 & BLOCKER & Caché y colas no conectadas a Redis; sin worker & Configuración aplicada; verificación operativa del worker pendiente \\
+002 & HIGH & Fuga cross-tenant cuando el tenant era nulo & Contexto y filtro global reforzados; pruebas 5/5 \\
+003 & MEDIUM & Doble reserva por concurrencia (read-then-insert) & Transacción, lock, índice único parcial y re-chequeo \\
+004 & LOW & \texttt{per\_page} sin tope; \texttt{destroy} rompía la FSM & Tope 100, guard FSM, tests y documentación \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Cómo se combinaron}
+
+La secuencia de trabajo fue:
+
+\begin{enumerate}
+    \item \textbf{Especificar con SDD}: leer propuesta, diseño, specs y tareas.
+    \item \textbf{Implementar}: escribir código y pruebas por funcionalidad.
+    \item \textbf{Verificar}: ejecutar la suite y revisar los flujos.
+    \item \textbf{Registrar hallazgos}: abrir ODD por severidad.
+    \item \textbf{Corregir con ODD}: aplicar solo el alcance A--F, con evidencia.
+    \item \textbf{Regresar}: repetir la suite y actualizar documentación.
+\end{enumerate}
+
+SDD responde a \emph{qué} debe hacer el sistema; ODD responde a \emph{qué se
+corrige} después de comprobarlo. Ambos dejan rastro verificable en archivos y
+pruebas.
+
+% ---------------------------------------------------------------------------
+\section{Desarrollo implementado}
+
+\subsection{Multi-tenancy y aislamiento}
+
+Cada ruta de datos exige un tenant resuelto por subdominio
+(\texttt{\{slug\}.localhost}). El middleware \texttt{EnsureTenantContext}
+protege \texttt{/projects}, \texttt{/tasks}, \texttt{/contacts},
+\texttt{/reservations} y \texttt{/orders}. Sin tenant:
+
+\begin{itemize}
+    \item una petición JSON recibe \texttt{400};
+    \item una petición HTML redirige al subdominio del usuario autenticado o
+    devuelve \texttt{404} si no tiene organización.
+\end{itemize}
+
+El trait \texttt{BelongsToTenant} aplica un \emph{global scope} por
+\texttt{tenant\_id}. En HTTP sin contexto falla cerrado con
+\texttt{where 1 = 0}; en consola o colas se permite la ausencia solo cuando la
+consulta filtra \texttt{tenant\_id} explícitamente.
+
+\subsection{Flujo de pedidos}
+
+El modelo \texttt{Order} implementa una máquina de estados:
+
+\[
+\texttt{pending} \rightarrow \texttt{confirmed} \rightarrow
+\texttt{shipped} \rightarrow \texttt{delivered}
+\]
+
+\texttt{delivered} es el estado final. \texttt{OrderController} expone listado,
+detalle, creación, transición de estado y eliminación. El listado usa
+\texttt{withRelations()}, filtro por estado, orden reciente y paginación. La
+creación despacha el job \texttt{SendConfirmationEmail}. Las transiciones
+inválidas se rechazan con \texttt{422}.
+
+\subsection{Flujo de reservas}
+
+El modelo \texttt{Reservation} implementa:
+
+\[
+\begin{aligned}
+\texttt{draft} &\rightarrow \texttt{confirmed} \rightarrow \texttt{completed}\\
+\texttt{draft} \mid \texttt{confirmed} &\rightarrow \texttt{cancelled}
+\end{aligned}
+\]
+
+\texttt{completed} y \texttt{cancelled} son finales. La creación valida fecha,
+hora, duración, cantidad y disponibilidad. La confirmación vuelve a comprobar
+disponibilidad dentro de una transacción. La cancelación respeta la FSM.
+
+\subsection{Concurrencia en reservas}
+
+El problema era clásico: dos peticiones simultáneas leían el mismo horario
+libre y ambas insertaban. La solución combinó tres barreras:
+
+\begin{enumerate}
+    \item \textbf{Transacción} para agrupar lectura, validación e inserción.
+    \item \textbf{Lock del tenant} como ancla portable, porque una fila de
+    reserva inexistente no se puede bloquear.
+    \item \textbf{Índice único parcial} en base de datos para el mismo
+    \texttt{(tenant\_id, date, time)} cuando el estado es \texttt{draft} o
+    \texttt{confirmed}.
+\end{enumerate}
+
+\begin{lstlisting}[language=PHP,style=code,caption={Esqueleto de la transacción de reserva.}]
+$reservation = DB::transaction(function () use ($data, $availability, $tenantId) {
+    $this->lockTenant($tenantId);
+    $this->assertAvailable($availability);
+
+    return Reservation::create($data + [
+        'status' => Reservation::STATUS_DRAFT,
+    ]);
+});
+\end{lstlisting}
+
+La misma transacción y el mismo lock se usan al confirmar, con re-chequeo de
+disponibilidad excluyendo la reserva actual. El índice se creó en la migración
+\texttt{2026\_12\_09\_000000\_add\_unique\_reservation\_slot\_index.php} como
+\texttt{idx\_reservations\_no\_conflict}.
+
+\subsection{Caché, colas y tareas asíncronas}
+
+Los listados de pedidos y reservas usan un store de caché taggable (Redis) con
+claves por tenant, página, tamaño de página y filtros. Las etiquetas permiten
+invalidar solo el tenant afectado. Si el store no soporta tags,
+\texttt{PerformanceCache} lanza una excepción en lugar de degradar
+silenciosamente.
+
+Las colas también usan Redis. Los jobs de confirmación de pedido y reserva se
+procesan fuera de la petición HTTP, reduciendo el tiempo de respuesta percibido
+por el usuario.
+
+% ---------------------------------------------------------------------------
+\section{Latencia: problemas y decisiones}
+
+\subsection{Fuentes de latencia identificadas}
+
+\begin{itemize}
+    \item Consultas repetidas a la base de datos en listados.
+    \item Respuestas y cachés de tamaño ilimitado cuando
+    \texttt{per\_page} era arbitrario.
+    \item Consultas N+1 por relaciones no precargadas.
+    \item Búsquedas de solapamiento sin índices adecuados.
+    \item Envío de correos dentro del ciclo de la petición.
+    \item Escrituras concurrentes que podían duplicar trabajo o violar
+    invariantes.
+\end{itemize}
+
+\subsection{Medidas aplicadas}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{5.2cm}p{7.4cm}@{}}
+\toprule
+\textbf{Problema} & \textbf{Medida} \\
+\midrule
+Listados repetidos & Caché Redis con tags por tenant y TTL \\
+Respuestas enormes & Tope \texttt{per\_page = 100} \\
+N+1 & Eager loading con \texttt{withRelations()} \\
+Búsqueda de conflictos & Índices de reservas por tenant, fecha, hora y estado \\
+Correos en la petición & Jobs en cola Redis \\
+Carreras de escritura & Transacción + lock de tenant + índice único parcial \\
+\end{tabular}
+\end{center}
+
+\subsection{Evidencia local}
+
+En la ODD-003 se ejecutó una prueba temporal, eliminada después, que midió la
+operación de creación de reserva:
+
+\begin{center}
+\texttt{STORE\_QUERIES = 4} \qquad \texttt{STORE\_MS = 36.07}
+\end{center}
+
+Es una medición local e indicativa, no un benchmark de carga. Sirve para
+comprobar que el chequeo de disponibilidad no se duplica y que se agrega una
+consulta de lock. No sustituye una prueba de estrés con usuarios concurrentes.
+
+% ---------------------------------------------------------------------------
+\section{Pruebas y validación}
+
+\subsection{Estrategia}
+
+Las pruebas son de integración con PHPUnit sobre PostgreSQL. El archivo
+\texttt{phpunit.xml} apunta a SQLite en memoria, pero el host no tiene
+\texttt{pdo\_sqlite}; por eso se ejecutó con variables de entorno hacia la base
+de pruebas PostgreSQL \texttt{saas\_demo\_test}.
+
+\begin{lstlisting}[language=bash,style=code,caption={Comando de pruebas usado.}]
+DB_CONNECTION=pgsql \
+DB_HOST=127.0.0.1 DB_PORT=5434 \
+DB_DATABASE=saas_demo_test \
+DB_USERNAME=saas DB_PASSWORD=secret \
+php artisan test
+\end{lstlisting}
+
+\subsection{Resultados}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{5.6cm}p{2.5cm}p{4.2cm}@{}}
+\toprule
+\textbf{Conjunto} & \textbf{Resultado} & \textbf{Observación} \\
+\midrule
+ODD-003 targeted & 16/16 & 52 aserciones, 947 ms \\
+TenantContextTest & 5/5 & 14 aserciones, 488 ms \\
+ODD-004 targeted & 29/29 & 92 aserciones, 875 ms \\
+Suite completa final & 70/71 & 204 aserciones, 2850 ms \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El único fallo es
+\texttt{RegistrationTest::test\_new\_users\_can\_register}
+(\emph{The user is not authenticated}). Es preexistente: el test y el
+controlador de registro no coinciden en el contrato esperado, y no fue tocado
+por el trabajo de pedidos, reservas, tenancy ni hardening.
+
+\subsection{Pruebas añadidas en ODD-004}
+
+\begin{itemize}
+    \item \texttt{per\_page=100000} devuelve como máximo 100 elementos en
+    pedidos y reservas.
+    \item \texttt{destroy} de una reserva \texttt{completed} devuelve
+    \texttt{422} y no cambia el estado.
+    \item \texttt{destroy} de una reserva ya \texttt{cancelled} devuelve
+    \texttt{204} y sigue idempotente.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Hardening final (ODD-004)}
+
+La última corrección fue de severidad LOW, pero cerró dos bordes importantes.
+
+\subsection{Tope de paginación}
+
+\begin{lstlisting}[language=PHP,style=code,caption={Tope aplicado en ambos listados.}]
+private const MAX_PER_PAGE = 100;
+
+$perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->integer('per_page', 50)));
+\end{lstlisting}
+
+El valor se acota antes de calcular la clave de caché. Así, una petición con
+\texttt{per\_page=100000} no genera una entrada de caché gigante ni obliga a
+serializar miles de filas.
+
+\subsection{Cancelación respetando la FSM}
+
+\begin{lstlisting}[language=PHP,style=code,caption={Guard de cancelación.}]
+if ($reservation->status === Reservation::STATUS_CANCELLED) {
+    return response()->noContent();
+}
+
+if (! $reservation->canTransitionTo(Reservation::STATUS_CANCELLED)) {
+    throw ValidationException::withMessages([
+        'status' => "No se puede cancelar una reserva en estado {$reservation->status}.",
+    ]);
+}
+
+$reservation->cancel();
+\end{lstlisting}
+
+Una reserva \texttt{completed} no puede “retroceder” a \texttt{cancelled}. Una
+reserva ya cancelada se trata de forma idempotente. La documentación
+(\texttt{ORDERS\_API.md}, \texttt{RESERVATIONS\_API.md} y
+\texttt{openapi-reservations.yaml}) se actualizó con el tope y el contrato de
+cancelación.
+
+% ---------------------------------------------------------------------------
+\section{Limitaciones y trabajo pendiente}
+
+\begin{enumerate}
+    \item \textbf{ODD-001 parcial}: la configuración de Redis está aplicada,
+    pero la verificación operativa completa del worker y del flujo
+    encolar--procesar queda pendiente.
+    \item \textbf{RegistrationTest preexistente}: la suite no está 100\,\%
+    verde por un fallo ajeno a este alcance.
+    \item \textbf{Sin prueba de carga}: no se ejecutó un benchmark con
+    concurrencia real; la medición de 36.07 ms es local e indicativa.
+    \item \textbf{Sin prefijo \texttt{/api}}: se documentó el contrato actual de
+    rutas web JSON; una migración a \texttt{/api} requeriría una decisión de
+    producto y compatibilidad.
+    \item \textbf{Sin commit}: los cambios quedaron en el árbol de trabajo de la
+    rama \texttt{feature/reservation-system}; la entrega y el commit son
+    decisiones del usuario.
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+\section{Conclusiones}
+
+El backend quedó estructurado alrededor de dos flujos de trabajo con estados
+explícitos, validación de entrada, aislamiento por tenant y pruebas de
+regresión. La latencia se abordó en varios niveles: caché de listados,
+paginación acotada, eager loading, índices, colas y control de concurrencia.
+
+La combinación SDD + ODD fue clave. SDD permitió construir contra un contrato
+escrito; ODD permitió corregir hallazgos concretos con alcance controlado y
+evidencia. El resultado no es solo código que funciona: es un proceso
+rastreable que explica qué se especificó, qué se implementó, qué se verificó y
+qué se corrigió.
+
+% ---------------------------------------------------------------------------
+\section{Referencias internas}
+
+\begin{itemize}
+    \item \path{unidad3-saas-demo/src/app/Http/Controllers/OrderController.php}
+    \item \path{unidad3-saas-demo/src/app/Http/Controllers/ReservationController.php}
+    \item \path{unidad3-saas-demo/src/app/Models/Order.php}
+    \item \path{unidad3-saas-demo/src/app/Models/Reservation.php}
+    \item \path{unidad3-saas-demo/src/app/Models/Concerns/BelongsToTenant.php}
+    \item \path{unidad3-saas-demo/src/app/Http/Middleware/EnsureTenantContext.php}
+    \item \path{unidad3-saas-demo/src/app/Support/PerformanceCache.php}
+    \item \path{unidad3-saas-demo/src/app/Rules/CheckReservationAvailability.php}
+    \item \path{unidad3-saas-demo/src/tests/Feature/ReservationConcurrencyTest.php}
+    \item \path{unidad3-saas-demo/src/tests/Feature/TenantContextTest.php}
+    \item \path{openspec/changes/back/2026-12-04-pedidos-workflow/specs/api.md}
+    \item \path{openspec/changes/back/2026-12-04-reservation-system/specs/api.md}
+    \item \path{odd/tasks/2026-12-09-low-hardening-apply-progress.md}
+\end{itemize}
+
+\appendix
+\section{Comandos útiles}
+
+\begin{lstlisting}[language=bash,style=code,caption={Levantar servicios y ejecutar pruebas.}]
+docker compose up -d db redis
+docker compose exec -T app php artisan migrate
+docker compose exec -T queue-worker php artisan queue:work
+
+DB_CONNECTION=pgsql DB_HOST=127.0.0.1 DB_PORT=5434 \
+DB_DATABASE=saas_demo_test DB_USERNAME=saas DB_PASSWORD=secret \
+php artisan test
+\end{lstlisting}
+
+\end{document}
