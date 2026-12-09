@@ -18,11 +18,13 @@ use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
 {
+    private const MAX_PER_PAGE = 100;
+
     public function index(Request $request): JsonResponse
     {
         $tenantId = (int) app(TenantManager::class)->id();
         $page = max(1, (int) $request->integer('page', 1));
-        $perPage = max(1, (int) $request->integer('per_page', 50));
+        $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->integer('per_page', 50)));
         $status = $request->filled('status') ? $request->string('status')->toString() : null;
         $dateFrom = $request->filled('date_from') ? $request->date('date_from')->format('Y-m-d') : null;
         $dateTo = $request->filled('date_to') ? $request->date('date_to')->format('Y-m-d') : null;
@@ -128,9 +130,17 @@ class ReservationController extends Controller
 
     public function destroy(Reservation $reservation): Response
     {
-        if ($reservation->status !== Reservation::STATUS_CANCELLED) {
-            $reservation->cancel();
+        if ($reservation->status === Reservation::STATUS_CANCELLED) {
+            return response()->noContent();
         }
+
+        if (! $reservation->canTransitionTo(Reservation::STATUS_CANCELLED)) {
+            throw ValidationException::withMessages([
+                'status' => "No se puede cancelar una reserva en estado {$reservation->status}.",
+            ]);
+        }
+
+        $reservation->cancel();
 
         return response()->noContent();
     }

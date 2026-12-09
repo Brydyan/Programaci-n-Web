@@ -14,11 +14,13 @@ use Illuminate\Http\Response;
 
 class OrderController extends Controller
 {
+    private const MAX_PER_PAGE = 100;
+
     public function index(Request $request): JsonResponse
     {
         $tenantId = (int) app(TenantManager::class)->id();
         $page = max(1, (int) $request->integer('page', 1));
-        $perPage = max(1, (int) $request->integer('per_page', 50));
+        $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->integer('per_page', 50)));
         $status = $request->filled('status') ? $request->string('status')->toString() : null;
         $cacheKey = PerformanceCache::orderIndexKey((int) $tenantId, $page, $perPage, $status);
 

@@ -19,6 +19,20 @@ paths:
           schema:
             type: string
             enum: [draft, confirmed, completed, cancelled]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          description: Clamped to 100 when a higher value is requested.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
         - name: date_from
           in: query
           schema:
@@ -29,11 +43,6 @@ paths:
           schema:
             type: string
             format: date
-        - name: per_page
-          in: query
-          schema:
-            type: integer
-            default: 50
       responses:
         '200':
           description: Paginated list of reservations
@@ -106,7 +115,15 @@ paths:
             type: integer
       responses:
         '204':
-          description: Reservation cancelled (status = cancelled)
+          description: Reservation cancelled (draft/confirmed), or already cancelled (idempotent)
+        '404':
+          description: Reservation not found (or other tenant)
+        '422':
+          description: Reservation is in a final state (completed) and cannot be cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
 
   /reservations/{id}/status:
     put:

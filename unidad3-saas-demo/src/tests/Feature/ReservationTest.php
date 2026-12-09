@@ -36,6 +36,24 @@ class ReservationTest extends TestCase
             ->assertJsonCount(2, 'data');
     }
 
+    public function test_index_caps_per_page(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        Reservation::factory()
+            ->count(101)
+            ->sequence(fn ($sequence) => [
+                'date' => now()->addDays(10 + $sequence->index)->toDateString(),
+            ])
+            ->create(['tenant_id' => $tenant->id, 'status' => Reservation::STATUS_DRAFT]);
+
+        $response = $this->getJson('/reservations?per_page=100000');
+
+        $response->assertOk()
+            ->assertJsonPath('pagination.per_page', 100)
+            ->assertJsonPath('pagination.total', 101)
+            ->assertJsonCount(100, 'data');
+    }
+
     public function test_store_creates_draft_reservation(): void
     {
         $this->makeTenantContext();
@@ -144,6 +162,34 @@ class ReservationTest extends TestCase
         $response = $this->deleteJson("/reservations/{$reservation->id}");
 
         $response->assertNoContent();
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation->id,
+            'status' => Reservation::STATUS_CANCELLED,
+        ]);
+    }
+
+    public function test_destroy_rejects_completed_reservation(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $reservation = Reservation::factory()->completed()->create(['tenant_id' => $tenant->id]);
+
+        $this->deleteJson("/reservations/{$reservation->id}")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status']);
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation->id,
+            'status' => Reservation::STATUS_COMPLETED,
+        ]);
+    }
+
+    public function test_destroy_is_idempotent_for_cancelled_reservation(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $reservation = Reservation::factory()->cancelled()->create(['tenant_id' => $tenant->id]);
+
+        $this->deleteJson("/reservations/{$reservation->id}")->assertNoContent();
+
         $this->assertDatabaseHas('reservations', [
             'id' => $reservation->id,
             'status' => Reservation::STATUS_CANCELLED,

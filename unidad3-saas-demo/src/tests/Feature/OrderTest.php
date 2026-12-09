@@ -35,6 +35,19 @@ class OrderTest extends TestCase
             ->assertJsonCount(3, 'data');
     }
 
+    public function test_index_caps_per_page(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        Order::factory()->count(101)->create(['tenant_id' => $tenant->id]);
+
+        $response = $this->getJson('/orders?per_page=100000');
+
+        $response->assertOk()
+            ->assertJsonPath('pagination.per_page', 100)
+            ->assertJsonPath('pagination.total', 101)
+            ->assertJsonCount(100, 'data');
+    }
+
     public function test_index_filters_by_status(): void
     {
         [$tenant] = $this->makeTenantContext();

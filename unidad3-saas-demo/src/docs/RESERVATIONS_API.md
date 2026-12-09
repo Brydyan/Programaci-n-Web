@@ -2,6 +2,8 @@
 
 Base: `/reservations` (auth required, tenant-scoped via `BelongsToTenant`).
 
+Contract note: routes stay under `/reservations` as web JSON endpoints; tenant isolation is enforced by `EnsureTenantContext` + `BelongsToTenant`, not an `/api/tenant/{id}` prefix.
+
 ## Endpoints
 
 | Method | Path | Description | Success |
@@ -10,7 +12,13 @@ Base: `/reservations` (auth required, tenant-scoped via `BelongsToTenant`).
 | GET | `/reservations/{id}` | Show reservation | 200 / 404 |
 | POST | `/reservations` | Create draft reservation | 201 / 422 |
 | PUT | `/reservations/{id}/status` | Transition status | 200 / 422 / 404 |
-| DELETE | `/reservations/{id}` | Soft-cancel | 204 / 404 |
+| DELETE | `/reservations/{id}` | Soft-cancel (draft/confirmed) | 204 / 422 / 404 |
+
+## Query params (GET /reservations)
+- `page` (default 1)
+- `per_page` (default 50, max 100; higher values are clamped to 100)
+- `status` (`draft|confirmed|completed|cancelled`)
+- `date_from`, `date_to` (`Y-m-d`)
 
 ## Create body
 ```json
@@ -33,3 +41,8 @@ Base: `/reservations` (auth required, tenant-scoped via `BelongsToTenant`).
 
 ## Workflow
 `draft -> confirmed -> completed`, `draft|confirmed -> cancelled`; `completed/cancelled` final.
+
+## Delete behavior
+- `draft`/`confirmed` -> `cancelled` (204).
+- `completed` -> 422, status unchanged.
+- Already `cancelled` -> 204, idempotent.

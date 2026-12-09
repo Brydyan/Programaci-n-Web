@@ -2,6 +2,8 @@
 
 Base: `/orders` (auth required, tenant-scoped via `BelongsToTenant`).
 
+Contract note: routes stay under `/orders` as web JSON endpoints; tenant isolation is enforced by `EnsureTenantContext` + `BelongsToTenant`, not an `/api/tenant/{id}` prefix.
+
 ## Endpoints
 
 | Method | Path | Description | Success |
@@ -14,7 +16,7 @@ Base: `/orders` (auth required, tenant-scoped via `BelongsToTenant`).
 
 ## Query params (GET /orders)
 - `page` (default 1)
-- `per_page` (default 50)
+- `per_page` (default 50, max 100; higher values are clamped to 100)
 - `status` (`pending|confirmed|shipped|delivered`)
 
 ## Create body

@@ -9,7 +9,7 @@
 ### GET /reservations
 Listar reservas activas del tenant.
 
-**Query params**: date_from, date_to, status  
+**Query params**: page (default 1), per_page (default 50, max 100), date_from, date_to, status  
 **Response**: 200 OK + paginado
 
 ```json
@@ -108,7 +108,8 @@ Cambiar estado (confirm, complete, cancel).
 ### DELETE /reservations/{id}
 Cancelar reserva (soft delete).
 
-**Response**: 204 No Content
+**Validación**: solo `draft`/`confirmed` pueden pasar a `cancelled`.  
+**Response**: 204 No Content (draft/confirmed o ya cancelled) | 422 (estado final `completed`)
 
 ---
 
@@ -118,9 +119,9 @@ Cancelar reserva (soft delete).
 |--------|-----------|
 | 200 | GET, PUT éxito |
 | 201 | POST éxito |
-| 204 | DELETE éxito |
+| 204 | DELETE éxito (draft/confirmed o ya cancelled) |
 | 404 | Reserva no existe |
-| 422 | Validación falló (conflicto, fecha inválida, etc.) |
+| 422 | Validación falló (conflicto, fecha inválida, estado final, etc.) |
 
 ---
 
