@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Reservation;
 
-use App\Rules\CheckReservationAvailability;
 use App\Rules\ValidReservationDate;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -11,19 +10,6 @@ class StoreReservationRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
-    }
-
-    protected function prepareForValidation(): void
-    {
-        $tenantId = $this->user()?->tenant_id ?? app(\App\Tenancy\TenantManager::class)->id();
-        $this->merge([
-            'availability' => [
-                'date' => $this->input('date'),
-                'time' => $this->input('time'),
-                'duration' => $this->input('duration'),
-                'tenant_id' => $tenantId,
-            ],
-        ]);
     }
 
     public function rules(): array
@@ -37,7 +23,6 @@ class StoreReservationRequest extends FormRequest
             'duration' => ['required', 'integer', 'between:30,480'],
             'quantity' => ['required', 'integer', 'between:1,100'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'availability' => [new CheckReservationAvailability()],
         ];
     }
 }

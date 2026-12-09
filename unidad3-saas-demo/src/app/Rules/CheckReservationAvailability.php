@@ -16,8 +16,10 @@ class CheckReservationAvailability implements ValidationRule
     /**
      * Validar disponibilidad de horario (D2: mitigación de portabilidad).
      *
-     * SDD2 D2 decisión: validación en app + índice lookup DB (no unique parcial por portabilidad SQLite/MySQL).
-     * Índice `idx_reservations_conflict_lookup(tenant_id, date, time, status)` acelera búsqueda.
+     * Debe invocarse dentro de la transacción que bloquea el tenant
+     * (`lockForUpdate`), antes del insert/confirm. El índice único parcial
+     * cubre colisiones exactas de inicio; el lock cubre solapamientos
+     * parciales que un índice no puede expresar.
      * Lógica de solapamiento: start < existingEnd && end > existingStart.
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -45,7 +47,7 @@ class CheckReservationAvailability implements ValidationRule
 
         $conflict = Reservation::query()
             ->where('tenant_id', $tenantId)
-            ->whereDate('date', $date)
+            ->where('date', $date)
             ->whereNotIn('status', [Reservation::STATUS_CANCELLED, Reservation::STATUS_COMPLETED])
             ->when($this->excludeId, fn ($q) => $q->where('id', '!=', $this->excludeId))
             ->get(['id', 'date', 'time', 'duration'])

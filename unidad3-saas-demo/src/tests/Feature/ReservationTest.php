@@ -216,4 +216,84 @@ class ReservationTest extends TestCase
             ->assertJsonPath('customer_name', 'John Doe')
             ->assertJsonPath('email', null);
     }
+
+    public function test_store_rejects_overlapping_request_after_first_persists(): void
+    {
+        $this->makeTenantContext();
+        $date = now()->addDays(4)->toDateString();
+
+        $this->postJson('/reservations', [
+            'customer_name' => 'First',
+            'date' => $date,
+            'time' => '14:30',
+            'duration' => 60,
+            'quantity' => 1,
+        ])->assertCreated();
+
+        $this->postJson('/reservations', [
+            'customer_name' => 'Second',
+            'date' => $date,
+            'time' => '14:45',
+            'duration' => 60,
+            'quantity' => 1,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['availability']);
+
+        $this->assertDatabaseCount('reservations', 1);
+    }
+
+    public function test_confirm_rejects_overlap_with_confirmed_reservation(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $date = now()->addDays(5)->toDateString();
+
+        Reservation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'date' => $date,
+            'time' => '14:30',
+            'duration' => 60,
+            'status' => Reservation::STATUS_CONFIRMED,
+        ]);
+
+        $draft = Reservation::factory()->create([
+            'tenant_id' => $tenant->id,
+            'date' => $date,
+            'time' => '14:45',
+            'duration' => 60,
+            'status' => Reservation::STATUS_DRAFT,
+        ]);
+
+        $this->putJson("/reservations/{$draft->id}/status", [
+            'status' => Reservation::STATUS_CONFIRMED,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['availability']);
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $draft->id,
+            'status' => Reservation::STATUS_DRAFT,
+        ]);
+    }
+
+    public function test_database_rejects_duplicate_active_slot(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $date = now()->addDays(6)->toDateString();
+        $attributes = [
+            'tenant_id' => $tenant->id,
+            'date' => $date,
+            'time' => '14:30',
+            'duration' => 60,
+            'quantity' => 1,
+            'status' => Reservation::STATUS_DRAFT,
+        ];
+
+        Reservation::factory()->create($attributes);
+
+        try {
+            Reservation::factory()->create($attributes);
+            $this->fail('Expected a unique slot violation.');
+        } catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertStringContainsString('idx_reservations_no_conflict', $exception->getMessage());
+        }
+    }
 }

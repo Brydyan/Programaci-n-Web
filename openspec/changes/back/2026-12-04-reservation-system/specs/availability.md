@@ -198,6 +198,10 @@ CREATE UNIQUE INDEX idx_reservations_no_conflict
 CREATE INDEX idx_reservations_date ON reservations(date);
 ```
 
+**Implementación (ODD-003)**:
+- El chequeo de disponibilidad se ejecuta dentro de `DB::transaction` con `lockForUpdate()` sobre la fila del tenant, antes del `insert`/confirm.
+- El índice único parcial cubre colisiones exactas de inicio; el lock cubre solapamientos parciales.
+
 ---
 
 ## Checklist de Implementación

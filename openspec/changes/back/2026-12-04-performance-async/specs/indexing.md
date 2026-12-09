@@ -32,14 +32,22 @@ Order::where('tenant_id', 1)
 ### Reservations Tabla
 
 ```sql
--- Índices de SDD2
+-- Índices de SDD2 + ODD-003
 CREATE INDEX idx_reservations_tenant_id ON reservations(tenant_id);
 CREATE INDEX idx_reservations_date ON reservations(date);
 CREATE INDEX idx_reservations_status ON reservations(status);
-CREATE UNIQUE INDEX idx_reservations_no_conflict 
-    ON reservations(tenant_id, date, time) 
+CREATE INDEX idx_reservations_conflict_lookup
+    ON reservations(tenant_id, date, time, status);
+CREATE UNIQUE INDEX idx_reservations_no_conflict
+    ON reservations(tenant_id, date, time)
     WHERE status IN ('draft', 'confirmed');
 ```
+
+**Cobertura de conflictos**:
+- `idx_reservations_no_conflict` rechaza colisiones exactas de inicio (`tenant_id`, `date`, `time`) para reservas `draft`/`confirmed`.
+- Los solapamientos parciales (ej. 14:30–15:30 vs 14:45–15:45) no se pueden expresar con un índice; los serializa el lock `FOR UPDATE` sobre la fila del tenant dentro de la transacción de `store` y de la confirmación (`updateStatus`).
+- `CheckReservationAvailability` se ejecuta dentro de esa transacción, antes del `insert`/`update`.
+- MySQL no soporta índices parciales; ahí el lock de aplicación sigue siendo la defensa.
 
 ---
 
@@ -127,11 +135,12 @@ mysql> SHOW INDEXES FROM orders;
 -- idx_orders_created_at ✓
 -- idx_orders_tenant_status ✓
 
-mysql> SHOW INDEXES FROM reservations;
+psql> \d reservations
 -- idx_reservations_tenant_id ✓
 -- idx_reservations_date ✓
 -- idx_reservations_status ✓
--- idx_reservations_no_conflict ✓
+-- idx_reservations_conflict_lookup ✓
+-- idx_reservations_no_conflict ✓ (unique partial)
 ```
 
 ---
