@@ -1,0 +1,63 @@
+- generic [ref=f7e2]:
+  - navigation [ref=f7e3]:
+    - generic [ref=f7e5]:
+      - generic [ref=f7e6]:
+        - link [ref=f7e8] [cursor=pointer]:
+          - /url: http://acme.localhost:8000/dashboard
+        - generic [ref=f7e11]:
+          - link "Dashboard" [ref=f7e12] [cursor=pointer]:
+            - /url: http://acme.localhost:8000/dashboard
+          - link "Projects" [ref=f7e13] [cursor=pointer]:
+            - /url: http://acme.localhost:8000/projects
+          - link "Contacts" [ref=f7e14] [cursor=pointer]:
+            - /url: http://acme.localhost:8000/contacts
+      - button "Ana (Acme)" [ref=f7e18]
+  - banner [ref=f7e23]:
+    - heading "Projects — Acme Corp" [level=2] [ref=f7e25]
+  - main [ref=f7e26]:
+    - generic [ref=f7e28]:
+      - generic [ref=f7e30]:
+        - generic [ref=f7e31]:
+          - generic [ref=f7e32]: New project
+          - textbox "New project" [ref=f7e33]
+        - button "Create project" [ref=f7e34]
+      - generic [ref=f7e36]:
+        - generic [ref=f7e37]:
+          - heading "Framework" [level=3] [ref=f7e38]
+          - generic [ref=f7e39]:
+            - button "Edit" [ref=f7e40]
+            - button "Delete" [ref=f7e42]
+        - generic [ref=f7e43]:
+          - list [ref=f7e44]:
+            - listitem [ref=f7e45]: No tasks yet.
+          - generic [ref=f7e46]:
+            - textbox "New task…" [ref=f7e47]
+            - button "Add" [ref=f7e48]
+      - generic [ref=f7e50]:
+        - generic [ref=f7e51]:
+          - heading "Rediseño sitio web" [level=3] [ref=f7e52]
+          - generic [ref=f7e53]:
+            - button "Edit" [ref=f7e54]
+            - button "Delete" [ref=f7e56]
+        - generic [ref=f7e57]:
+          - list [ref=f7e58]:
+            - listitem [ref=f7e59]:
+              - generic [ref=f7e60]:
+                - button "✔ Maquetar landing" [ref=f7e61]:
+                  - generic [ref=f7e62]: ✔
+                  - generic [ref=f7e63]: Maquetar landing
+                - generic [ref=f7e64]:
+                  - button "Edit" [ref=f7e65]
+                  - button "Delete" [ref=f7e66]
+            - listitem [ref=f7e67]:
+              - generic [ref=f7e68]:
+                - button "○ Tarea renombrada OK" [ref=f7e69]:
+                  - generic [ref=f7e70]: ○
+                  - generic [ref=f7e71]: Tarea renombrada OK
+                - generic [ref=f7e72]:
+                  - generic [ref=f7e73]: Ana (Acme)
+                  - button "Edit" [ref=f7e74]
+                  - button "Delete" [ref=f7e75]
+          - generic [ref=f7e76]:
+            - textbox "New task…" [ref=f7e77]
+            - button "Add" [ref=f7e78]

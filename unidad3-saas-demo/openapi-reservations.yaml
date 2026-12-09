@@ -1,0 +1,285 @@
+openapi: 3.0.0
+info:
+  title: Reservations API
+  version: 1.0.0
+  description: Multi-tenant reservation system with conflict detection
+servers:
+  - url: http://localhost:8000
+    description: Local development
+
+paths:
+  /reservations:
+    get:
+      summary: List active reservations
+      tags:
+        - Reservations
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, confirmed, completed, cancelled]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          description: Clamped to 100 when a higher value is requested.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Paginated list of reservations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reservation'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+    post:
+      summary: Create reservation (draft status)
+      tags:
+        - Reservations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreReservationRequest'
+      responses:
+        '201':
+          description: Reservation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '422':
+          description: Validation error (date, time, duration, quantity, availability)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /reservations/{id}:
+    get:
+      summary: Get reservation details
+      tags:
+        - Reservations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reservation found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          description: Reservation not found (or other tenant)
+
+    delete:
+      summary: Cancel reservation (soft delete)
+      tags:
+        - Reservations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Reservation cancelled (draft/confirmed), or already cancelled (idempotent)
+        '404':
+          description: Reservation not found (or other tenant)
+        '422':
+          description: Reservation is in a final state (completed) and cannot be cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /reservations/{id}/status:
+    put:
+      summary: Update reservation status
+      tags:
+        - Reservations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [draft, confirmed, completed, cancelled]
+              required:
+                - status
+      responses:
+        '200':
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '422':
+          description: Invalid transition or availability conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+components:
+  schemas:
+    Reservation:
+      type: object
+      properties:
+        id:
+          type: integer
+        tenant_id:
+          type: integer
+        customer_name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          maxLength: 50
+          nullable: true
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          pattern: '^\d{2}:\d{2}(:\d{2})?$'
+        duration:
+          type: integer
+          description: Duration in minutes (30-480)
+        quantity:
+          type: integer
+          description: Number of slots (1-100)
+        status:
+          type: string
+          enum: [draft, confirmed, completed, cancelled]
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+
+    StoreReservationRequest:
+      type: object
+      required:
+        - customer_name
+        - date
+        - time
+        - duration
+        - quantity
+      properties:
+        customer_name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          maxLength: 50
+          nullable: true
+        date:
+          type: string
+          format: date
+          description: Must be today or later (≤365 days)
+        time:
+          type: string
+          pattern: '^\d{2}:\d{2}$'
+        duration:
+          type: integer
+          minimum: 30
+          maximum: 480
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+
+    Tenant:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+
+    Pagination:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        last_page:
+          type: integer
+
+    ValidationError:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
