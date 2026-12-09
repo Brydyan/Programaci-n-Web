@@ -1,0 +1,10 @@
+- generic [ref=f13e2]:
+  - generic [ref=f13e3]:
+    - heading "SaaS Multitenant Demo" [level=1] [ref=f13e4]
+    - paragraph [ref=f13e5]: Crea tu organización o ingresa al subdominio de la tuya (organizacion.localhost).
+    - generic [ref=f13e6]:
+      - link "Log in" [ref=f13e7] [cursor=pointer]:
+        - /url: http://localhost:8000/login
+      - link "Create organization" [ref=f13e8] [cursor=pointer]:
+        - /url: http://localhost:8000/register
+  - paragraph [ref=f13e9]: Laravel v13.43.0 · PostgreSQL · Breeze · Tailwind v4

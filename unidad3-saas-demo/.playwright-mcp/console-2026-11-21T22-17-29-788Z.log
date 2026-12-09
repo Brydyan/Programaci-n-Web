@@ -1,0 +1,5 @@
+[    4977ms] [ERROR] Access to script at 'http://localhost:5173/@vite/client' from origin 'http://localhost:8000' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'http://localhost:5173' that is not equal to the supplied origin. @ http://localhost:8000/login:1
+[    4978ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5173/@vite/client:1
+[    4987ms] [ERROR] Access to script at 'http://localhost:5173/resources/js/app.js' from origin 'http://localhost:8000' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header has a value 'http://localhost:5173' that is not equal to the supplied origin. @ http://localhost:8000/login:1
+[    4987ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5173/resources/js/app.js:1
+[    5056ms] [LOG] 🔍 Browser logger active (MCP server detected). Posting to: http://localhost:8000/_boost/browser-logs @ http://localhost:8000/login:22
