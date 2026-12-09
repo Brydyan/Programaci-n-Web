@@ -15,11 +15,17 @@ class PerformanceCache
         $default = config('cache.default');
         $driver = config("cache.stores.{$default}.driver", $default);
 
-        if (in_array($driver, ['redis', 'memcached'], true)) {
+        if (in_array($driver, ['redis', 'memcached', 'array'], true)) {
             return Cache::store($default);
         }
 
-        return Cache::store('array');
+        if (app()->environment('testing')) {
+            return Cache::store('array');
+        }
+
+        throw new \RuntimeException(
+            "Cache store [{$default}] with driver [{$driver}] does not support tags. Set CACHE_STORE=redis."
+        );
     }
 
     public static function orderIndexKey(int $tenantId, int $page, int $perPage, ?string $status): string
