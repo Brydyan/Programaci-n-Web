@@ -32,6 +32,13 @@ class DashboardController extends Controller
             'tasksCount' => Task::count(),
             'tasksDone' => Task::where('is_done', true)->count(),
             'contactsCount' => Contact::count(),
+            'recentProjects' => Project::with('tasks')->latest()->limit(5)->get(),
+            'myTasks' => Task::where('assigned_to', auth()->id())
+                ->where('is_done', false)
+                ->with('project')
+                ->orderByRaw('due_date IS NULL, due_date ASC')
+                ->limit(5)
+                ->get(),
         ]);
     }
 }
