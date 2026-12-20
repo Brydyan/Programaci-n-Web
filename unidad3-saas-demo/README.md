@@ -18,6 +18,56 @@ Demo SaaS académico (Unidad 3): **Laravel 13 + PostgreSQL 16 + Laravel Breeze (
 - No se necesita PHP, Composer ni Node instalados localmente.
 - Puertos libres: `8000`, `5173`, `5432`.
 
+## Arquitectura de servicios
+
+### Perfil endurecido (`docker-compose.yml`)
+
+Sin bind mounts de código, sin Vite, secretos por `env_file` y red bridge privada:
+
+```
+ host
+  |  :8000 (unico puerto de la app)
+  v
++------------------------------ red backend (bridge) ------------------------------+
+|                                                                                  |
+|   app (Laravel)  ------------+        queue-worker (queue:work redis)             |
+|        |                    |               |                                     |
+|        v                    v               v                                     |
+|   db:5432 (PostgreSQL)   redis:6379 (cache + colas)                               |
+|        |                    |                                                     |
+|        v                    v                                                     |
+|   volumen pgdata        volumen redisdata                                         |
++----------------------------------------------------------------------------------+
+```
+
+| Servicio | Puerto al host | Red interna | Persistencia |
+|---|---|---|---|
+| `app` | `8000` | `backend` | imagen (código + vendor) |
+| `queue-worker` | — | `backend` | imagen |
+| `db` | — (solo interno, `expose 5432`) | `backend` | volumen `pgdata` |
+| `redis` | — (solo interno, `expose 6379`) | `backend` | volumen `redisdata` |
+
+Los servicios se resuelven entre sí por nombre DNS (`db`, `redis`), nunca por `localhost`.
+
+### Desarrollo con hot-reload (`docker-compose.dev.yml`)
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+```
+
+El overlay devuelve los bind mounts de `./src`, los volúmenes `vendor`/`node_modules` y el dev server Vite (`5173`).
+
+### Antes vs Después (endurecimiento)
+
+| Aspecto | Antes | Después |
+|---|---|---|
+| Código | bind mount `./src` | dentro de la imagen (base); bind solo en overlay dev |
+| Credenciales | inline en `docker-compose.yml` | `env_file` + `.env` gitignored |
+| Red | red default | red `backend` bridge con DNS por servicio |
+| Puertos de datos | `5434` y `6379` publicados al host | solo `expose` en la red interna |
+| Persistencia | `pgdata` | `pgdata` + `redisdata` |
+| Vite | siempre levantado | solo con el overlay dev |
+
 ## Instalación en un equipo nuevo
 
 > Los comandos se ejecutan desde la raíz del proyecto (donde está `docker-compose.yml`).
@@ -29,6 +79,8 @@ docker compose build app
 ```
 
 ### 2. Instalar dependencias de PHP
+
+> En el perfil endurecido ya no es necesario: `vendor/` se instala dentro de la imagen (`composer install --no-dev`). Este paso aplica solo al overlay de desarrollo.
 
 `vendor/` es un **volumen de Docker** (filesystem nativo del contenedor, mucho más rápido que el bind mount de Windows). Siempre ejecutar:
 
@@ -46,7 +98,13 @@ docker compose run --rm -T app composer install
 
 ### 3. Configurar el entorno
 
-Solo si falta `src/.env` (normalmente no va en el repo):
+Primero el entorno de Compose (raíz del proyecto; `.env` está en `.gitignore`):
+
+```bash
+cp .env.example .env
+```
+
+Luego el entorno de Laravel, solo si falta `src/.env` (normalmente no va en el repo):
 
 ```bash
 cp src/.env.example src/.env
@@ -80,9 +138,9 @@ Esto inicia:
 | Servicio | Puerto | Descripción |
 |---|---|---|
 | `app` | `8000` | `php artisan serve` |
-| `vite` | `5173` | Dev server Vite (HMR). Corre `npm install` automáticamente al iniciar |
-| `db` | `5432` | PostgreSQL (`saas_demo` / `saas` / `secret`) |
-| `redis` | `6379` | Caché y backend de colas |
+| `vite` | `5173` | Solo con el overlay dev: dev server Vite (HMR) |
+| `db` | — (interno) | PostgreSQL (`saas_demo` / `saas`) |
+| `redis` | — (interno) | Caché y backend de colas |
 | `queue-worker` | — | Worker `php artisan queue:work redis` (procesa jobs en segundo plano) |
 
 ### 5. Ejecutar migraciones

@@ -1,4 +1,29 @@
 .git
+.gitignore
+.idea
+.vscode
+.playwright-mcp
+*.log
+*.png
+
+# Env files never go into the image
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Host-installed dependencies (the builder installs its own)
 src/vendor
 src/node_modules
-src/.env
+
+# Vite dev-server marker and host-built assets (the image builds its own)
+src/public/hot
+src/public/build
+
+# Not needed at runtime
+src/tests
+src/docs
+docker-compose*.yml
+README.md
+requerimientos.md
+openapi-reservations.yaml
