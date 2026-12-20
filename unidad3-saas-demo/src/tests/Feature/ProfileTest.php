@@ -96,4 +96,46 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_authenticate_session_middleware_is_enabled(): void
+    {
+        $this->assertContains(
+            \Illuminate\Session\Middleware\AuthenticateSession::class,
+            app(\Illuminate\Routing\Router::class)->getMiddlewareGroups()['web'],
+        );
+    }
+
+    public function test_logout_other_devices_requires_the_current_password(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->post('/profile/logout-other-devices', ['password' => 'wrong-password'])
+            ->assertRedirect('/profile')
+            ->assertSessionHasErrorsIn('logoutOtherDevices', ['password']);
+    }
+
+    public function test_logout_other_devices_keeps_the_current_session(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post('/profile/logout-other-devices', ['password' => 'password'])
+            ->assertRedirect(route('profile.edit'))
+            ->assertSessionHas('status', 'other-devices-logged-out');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_profile_page_shows_active_sessions_section(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Sesiones activas')
+            ->assertSee('Cerrar otras sesiones');
+    }
 }

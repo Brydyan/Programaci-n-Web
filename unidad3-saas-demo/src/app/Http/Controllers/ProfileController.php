@@ -57,4 +57,18 @@ class ProfileController extends Controller
 
         return Redirect::to('/');
     }
+
+    /**
+     * Log out every other session of this user.
+     */
+    public function logoutOtherDevices(Request $request): RedirectResponse
+    {
+        $request->validateWithBag('logoutOtherDevices', [
+            'password' => ['required', 'current_password'],
+        ]);
+
+        Auth::logoutOtherDevices($request->password);
+
+        return Redirect::route('profile.edit')->with('status', 'other-devices-logged-out');
+    }
 }
