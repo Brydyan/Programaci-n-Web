@@ -155,4 +155,50 @@ class OrderTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['status']);
     }
+
+    public function test_destroy_rejects_shipped_order(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $order = Order::factory()->shipped()->create(['tenant_id' => $tenant->id]);
+
+        $this->deleteJson("/orders/{$order->id}")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status']);
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id]);
+    }
+
+    public function test_destroy_rejects_delivered_order(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $order = Order::factory()->delivered()->create(['tenant_id' => $tenant->id]);
+
+        $this->deleteJson("/orders/{$order->id}")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status']);
+
+        $this->assertDatabaseHas('orders', ['id' => $order->id]);
+    }
+
+    public function test_destroy_allows_confirmed_order(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $order = Order::factory()->confirmed()->create(['tenant_id' => $tenant->id]);
+
+        $this->deleteJson("/orders/{$order->id}")->assertNoContent();
+
+        $this->assertDatabaseMissing('orders', ['id' => $order->id]);
+    }
+
+    public function test_full_status_flow_pending_to_delivered(): void
+    {
+        [$tenant] = $this->makeTenantContext();
+        $order = Order::factory()->pending()->create(['tenant_id' => $tenant->id]);
+
+        foreach ([Order::STATUS_CONFIRMED, Order::STATUS_SHIPPED, Order::STATUS_DELIVERED] as $status) {
+            $this->putJson("/orders/{$order->id}/status", ['status' => $status])
+                ->assertOk()
+                ->assertJsonPath('status', $status);
+        }
+    }
 }

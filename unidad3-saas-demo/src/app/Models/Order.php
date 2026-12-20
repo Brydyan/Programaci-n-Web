@@ -69,6 +69,15 @@ class Order extends Model
         return in_array($newStatus, $validTransitions[$this->status] ?? [], true);
     }
 
+    /**
+     * An order can be removed only before it leaves the warehouse.
+     * shipped/delivered are final states: deleting them would erase history.
+     */
+    public function isCancellable(): bool
+    {
+        return in_array($this->status, [self::STATUS_PENDING, self::STATUS_CONFIRMED], true);
+    }
+
     public function scopeByStatus($query, string $status)
     {
         return $query->where('status', $status);
