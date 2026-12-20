@@ -49,3 +49,19 @@ Practica06-Fase3/
 Practica06-Fase4/
 Leccion/
 Tareas/
+
+# Proyecto anterior (Go backend + React frontend) — eliminado, no re-agregar
+backend/
+frontend/
+certs/
+database/
+deploy/
+docker-compose.yml
+Dockerfile
+Makefile
+openapi.yaml
+nginx.conf
+heroku.yml
+
+# Archivos temporales de LibreOffice
+docs/.~lock.*
