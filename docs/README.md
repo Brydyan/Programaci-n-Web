@@ -12,6 +12,19 @@
 | [datos-prueba.md](datos-prueba.md) | Credenciales, URLs por tenant, datos semilla, escenarios |
 | [endurecimiento.md](endurecimiento.md) | Fases F1-F4 de hardening Docker con comandos de verificación |
 | [U4T1/TAEOSBLDC.md](U4T1/TAEOSBLDC.md) | Enunciado de la tarea + guía de auditoría U4T1 |
+| [diagramas/](diagramas/) | Diagramas interactivos (archify): despliegue, request multitenant, tarea+toast, FSM y ERD |
+
+## Diagramas interactivos
+
+En [diagramas/](diagramas/) están los diagramas HTML interactivos generados con archify (abrir en el navegador):
+
+| Diagrama | Para entender |
+|---|---|
+| [01-arquitectura-despliegue.html](diagramas/01-arquitectura-despliegue.html) | Servicios Docker, red, puertos y volúmenes |
+| [02-request-tenant.html](diagramas/02-request-tenant.html) | Cómo un request resuelve su tenant y consulta aislada |
+| [03-tarea-crud-toast.html](diagramas/03-tarea-crud-toast.html) | Flujo Livewire: tarea creada/editada y toast |
+| [04-fsm-pedidos-reservas.html](diagramas/04-fsm-pedidos-reservas.html) | Máquinas de estado de pedidos y reservas |
+| [05-modelo-datos.html](diagramas/05-modelo-datos.html) | Modelo de datos y relaciones |
 
 ## Inicio rápido (3 pasos)
 

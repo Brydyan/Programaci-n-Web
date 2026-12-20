@@ -45,6 +45,9 @@ NOTA: db y redis usan solo expose — NO publican puertos al host.
       Solo app publica :8000.
 ```
 
+> Versión interactiva de este diagrama (abrir en el navegador): [diagramas/01-arquitectura-despliegue.html](diagramas/01-arquitectura-despliegue.html).
+> El resto de flujos está en [diagramas/](diagramas/): request multitenant (02), tarea + toast (03), FSM de pedidos/reservas (04) y modelo de datos ERD (05).
+
 ---
 
 ## Modelo Multi-Tenant (Subdomain-Based)
