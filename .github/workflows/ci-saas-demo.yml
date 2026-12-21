@@ -120,10 +120,14 @@ jobs:
 
       - name: "F2 — Composer and git absent from runtime image"
         run: |
-          docker compose exec -T app sh -c "which composer 2>/dev/null" \
-            && (echo "FAIL: composer found in runtime image" && exit 1) || true
-          docker compose exec -T app sh -c "which git 2>/dev/null" \
-            && (echo "FAIL: git found in runtime image" && exit 1) || true
+          if docker compose exec -T app sh -c "which composer 2>/dev/null"; then
+            echo "FAIL: composer found in runtime image"
+            exit 1
+          fi
+          if docker compose exec -T app sh -c "which git 2>/dev/null"; then
+            echo "FAIL: git found in runtime image"
+            exit 1
+          fi
           echo "PASS: build tools not present in runtime"
 
       # ---- F3: Puertos de datos cerrados al host ---------------
@@ -148,6 +152,24 @@ jobs:
           curl -fsS http://localhost:8000/up | grep -q "Application up"
           echo "PASS: /up endpoint responds on port 8000"
 
+      - name: "F3 — no data service publishes ports to host"
+        run: |
+          published=$(docker compose config --format json \
+            | python3 -c "
+import sys, json
+cfg = json.load(sys.stdin)
+for name, svc in cfg.get('services', {}).items():
+    if name == 'app':
+        continue
+    for p in svc.get('ports') or []:
+        print(name, p)
+")
+          if [ -n "$published" ]; then
+            echo "FAIL: data service exposes ports to host: $published"
+            exit 1
+          fi
+          echo "PASS: no data service publishes ports to host"
+
       # ---- F4: Healthchecks y reinicio automático --------------
       - name: "F4 — all services report healthy"
         run: |
@@ -160,20 +182,30 @@ jobs:
             echo "PASS: $svc is healthy"
           done
 
-      - name: "F4 — restart policy: app recovers after kill"
+      - name: "F4 — restart policy: app recovers after process crash"
         run: |
-          echo "Killing unidad3-app..."
-          docker kill unidad3-app
+          pids=$(docker compose exec -T app sh -c \
+            'ps -o pid,args | grep "php -S" | grep -v grep | awk "{print \$1}"' || true)
+          if [ -z "$pids" ]; then
+            echo "FAIL: no php -S process found inside container"
+            docker compose exec -T app sh -c 'ps -o pid,args' || true
+            exit 1
+          fi
+          echo "Crashing PIDs: $pids"
+          for p in $pids; do
+            docker compose exec -T app kill -9 "$p" || true
+          done
           echo "Waiting 25s for automatic restart..."
           sleep 25
+          restarts=$(docker inspect --format='{{.RestartCount}}' unidad3-app 2>/dev/null || echo 0)
           state=$(docker inspect --format='{{.State.Status}}' unidad3-app 2>/dev/null || echo none)
-          if [ "$state" != "running" ]; then
-            echo "FAIL: app state is '$state' after kill (expected 'running')"
+          if [ "$state" != "running" ] || [ "$restarts" -lt 1 ]; then
+            echo "FAIL: app state='$state' restarts=$restarts after crash (expected running with >=1 restart)"
             docker compose logs --tail=20 app
             exit 1
           fi
           curl -fsS http://localhost:8000/up | grep -q "Application up"
-          echo "PASS: app restarted automatically and /up responds"
+          echo "PASS: app restarted automatically (RestartCount=$restarts) and /up responds"
 
       - name: Teardown
         if: always()
