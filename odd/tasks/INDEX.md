@@ -5,6 +5,16 @@
 > Verificación 2026-12-20: todos los ODDs 001-019 + U4T1-01..04 + SDD = PASS/CONFORM.
 > Suite final: 134/135 tests (1 fallo `RegistrationTest` preexistente, no relacionado).
 > Fix adicional 2026-12-20: `ContactController::destroy()` — guard `abort_if(!isOwner, 403)` añadido (gap de seguridad fuera de scope ODD-018).
+> CI fixes 2026-12-20: `ci-test-sqlite-compat` + `ci-hardening-fixes` — 6 fixes aplicados (3 tests + 3 workflow).
+
+---
+
+## Activos — 2026-12-20
+
+| ODD | Slug | Estado |
+|-----|------|--------|
+| ci-test-sqlite-compat | SQLite test compatibility fixes | DONE |
+| ci-hardening-fixes | CI workflow hardening fixes | DONE |
 
 ---
 
