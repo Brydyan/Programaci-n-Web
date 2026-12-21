@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->appendToGroup('web', \App\Http\Middleware\ResolveTenant::class);
+        // Required by Auth::logoutOtherDevices().
+        $middleware->appendToGroup('web', \Illuminate\Session\Middleware\AuthenticateSession::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

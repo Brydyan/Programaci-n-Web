@@ -1,0 +1,212 @@
+name: CI — saas-demo
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'unidad3-saas-demo/**'
+      - '.github/workflows/ci-saas-demo.yml'
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'unidad3-saas-demo/**'
+
+# Cancela runs anteriores del mismo branch/PR para ahorrar minutos
+concurrency:
+  group: ci-saas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ─────────────────────────────────────────────────────────────
+  # Job 1: Suite de tests PHP (SQLite in-memory, sin Docker)
+  # phpunit.xml ya fija DB_CONNECTION=sqlite y DB_DATABASE=:memory:
+  # ─────────────────────────────────────────────────────────────
+  tests:
+    name: PHP Tests (SQLite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: unidad3-saas-demo/src
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, sqlite3, intl, zip, opcache
+          coverage: none
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: unidad3-saas-demo/src/vendor
+          key: composer-${{ hashFiles('unidad3-saas-demo/src/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run test suite
+        run: php artisan test
+
+  # ─────────────────────────────────────────────────────────────
+  # Job 2: Verificación de endurecimiento Docker (F1-F4)
+  # Levanta el perfil de producción y comprueba cada fase
+  # ─────────────────────────────────────────────────────────────
+  hardening:
+    name: Docker Hardening (F1-F4)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: unidad3-saas-demo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare env files
+        run: |
+          cp .env.example .env
+          cp src/.env.example src/.env
+          # Inyectar APP_KEY válido en el root .env (env_file del contenedor)
+          KEY="base64:$(openssl rand -base64 32)"
+          grep -q "^APP_KEY" .env \
+            && sed -i "s|^APP_KEY=.*|APP_KEY=$KEY|" .env \
+            || echo "APP_KEY=$KEY" >> .env
+
+      - name: Build Docker image (production)
+        run: docker compose build
+
+      - name: Start services (production profile)
+        run: docker compose up -d
+
+      - name: Wait for app healthy
+        run: |
+          echo "Waiting for app to reach healthy state..."
+          for i in $(seq 1 40); do
+            status=$(docker inspect --format='{{.State.Health.Status}}' unidad3-app 2>/dev/null || echo none)
+            if [ "$status" = "healthy" ]; then
+              echo "App is healthy after ${i} checks"
+              break
+            fi
+            sleep 3
+          done
+          docker compose ps
+
+      # ---- F1: Secretos externalizados -------------------------
+      - name: "F1 — no inline credentials in docker-compose.yml"
+        run: |
+          if grep -qE "POSTGRES_PASSWORD\s*:\s*\w|DB_PASSWORD\s*:\s*['\"]?\w" docker-compose.yml; then
+            echo "FAIL: found hardcoded credentials in docker-compose.yml"
+            exit 1
+          fi
+          echo "PASS: no inline credentials"
+
+      # ---- F2: Non-root user -----------------------------------
+      - name: "F2 — app container runs as non-root (uid != 0)"
+        run: |
+          uid=$(docker compose exec -T app id -u)
+          if [ "$uid" -eq 0 ]; then
+            echo "FAIL: app is running as root (uid=0)"
+            exit 1
+          fi
+          echo "PASS: uid=$uid (non-root)"
+
+      - name: "F2 — Composer and git absent from runtime image"
+        run: |
+          if docker compose exec -T app sh -c "which composer 2>/dev/null"; then
+            echo "FAIL: composer found in runtime image"
+            exit 1
+          fi
+          if docker compose exec -T app sh -c "which git 2>/dev/null"; then
+            echo "FAIL: git found in runtime image"
+            exit 1
+          fi
+          echo "PASS: build tools not present in runtime"
+
+      # ---- F3: Puertos de datos cerrados al host ---------------
+      - name: "F3 — PostgreSQL not reachable from host"
+        run: |
+          if nc -zv localhost 5432 2>&1 | grep -q succeeded; then
+            echo "FAIL: PostgreSQL port 5432 is exposed to the host"
+            exit 1
+          fi
+          echo "PASS: port 5432 not reachable from host"
+
+      - name: "F3 — Redis not reachable from host"
+        run: |
+          if nc -zv localhost 6379 2>&1 | grep -q succeeded; then
+            echo "FAIL: Redis port 6379 is exposed to the host"
+            exit 1
+          fi
+          echo "PASS: port 6379 not reachable from host"
+
+      - name: "F3 — only app:8000 is published"
+        run: |
+          curl -fsS http://localhost:8000/up | grep -q "Application up"
+          echo "PASS: /up endpoint responds on port 8000"
+
+      - name: "F3 — no data service publishes ports to host"
+        run: |
+          published=$(docker compose config --format json \
+            | python3 -c "
+import sys, json
+cfg = json.load(sys.stdin)
+for name, svc in cfg.get('services', {}).items():
+    if name == 'app':
+        continue
+    for p in svc.get('ports') or []:
+        print(name, p)
+")
+          if [ -n "$published" ]; then
+            echo "FAIL: data service exposes ports to host: $published"
+            exit 1
+          fi
+          echo "PASS: no data service publishes ports to host"
+
+      # ---- F4: Healthchecks y reinicio automático --------------
+      - name: "F4 — all services report healthy"
+        run: |
+          for svc in unidad3-app unidad3-db unidad3-redis; do
+            status=$(docker inspect --format='{{.State.Health.Status}}' "$svc" 2>/dev/null || echo none)
+            if [ "$status" != "healthy" ]; then
+              echo "FAIL: $svc status is '$status', expected 'healthy'"
+              exit 1
+            fi
+            echo "PASS: $svc is healthy"
+          done
+
+      - name: "F4 — restart policy: app recovers after process crash"
+        run: |
+          pids=$(docker compose exec -T app sh -c \
+            'ps -o pid,args | grep "php -S" | grep -v grep | awk "{print \$1}"' || true)
+          if [ -z "$pids" ]; then
+            echo "FAIL: no php -S process found inside container"
+            docker compose exec -T app sh -c 'ps -o pid,args' || true
+            exit 1
+          fi
+          echo "Crashing PIDs: $pids"
+          for p in $pids; do
+            docker compose exec -T app kill -9 "$p" || true
+          done
+          echo "Waiting 25s for automatic restart..."
+          sleep 25
+          restarts=$(docker inspect --format='{{.RestartCount}}' unidad3-app 2>/dev/null || echo 0)
+          state=$(docker inspect --format='{{.State.Status}}' unidad3-app 2>/dev/null || echo none)
+          if [ "$state" != "running" ] || [ "$restarts" -lt 1 ]; then
+            echo "FAIL: app state='$state' restarts=$restarts after crash (expected running with >=1 restart)"
+            docker compose logs --tail=20 app
+            exit 1
+          fi
+          curl -fsS http://localhost:8000/up | grep -q "Application up"
+          echo "PASS: app restarted automatically (RestartCount=$restarts) and /up responds"
+
+      - name: Teardown
+        if: always()
+        run: docker compose down -v

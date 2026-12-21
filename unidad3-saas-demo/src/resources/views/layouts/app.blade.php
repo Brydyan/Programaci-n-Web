@@ -32,6 +32,44 @@
                 {{ $slot }}
             </main>
         </div>
+
+        <!-- Toast notifications: Livewire dispatches "toast", Alpine renders them. -->
+        <div
+            x-data="{
+                toasts: [],
+                push(event) {
+                    const id = Date.now() + Math.random();
+                    this.toasts.push({
+                        id,
+                        message: event.detail.message,
+                        type: event.detail.type || 'info',
+                    });
+                    setTimeout(() => this.remove(id), 3000);
+                },
+                remove(id) {
+                    this.toasts = this.toasts.filter((toast) => toast.id !== id);
+                },
+                tone(type) {
+                    return {
+                        success: 'bg-green-600',
+                        error: 'bg-red-600',
+                        info: 'bg-gray-700',
+                    }[type] || 'bg-gray-700';
+                },
+            }"
+            x-on:toast.window="push($event)"
+            aria-live="polite"
+            class="fixed bottom-4 right-4 z-50 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2"
+        >
+            <template x-for="toast in toasts" :key="toast.id">
+                <div
+                    class="rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg"
+                    :class="tone(toast.type)"
+                    x-text="toast.message"
+                ></div>
+            </template>
+        </div>
+
         @livewireScriptConfig
     </body>
 </html>

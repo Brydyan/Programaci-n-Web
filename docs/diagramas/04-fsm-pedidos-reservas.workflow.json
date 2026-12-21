@@ -1,0 +1,177 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Máquinas de estado: Order y Reservation",
+    "output": "docs/diagramas/04-fsm-pedidos-reservas.html",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "order",
+      "label": "Order (pedidos)"
+    },
+    {
+      "id": "reservation",
+      "label": "Reservation (reservas)"
+    }
+  ],
+  "phases": [
+    {
+      "id": "inicio",
+      "label": "Inicio",
+      "fromCol": 0,
+      "toCol": 1
+    },
+    {
+      "id": "en-curso",
+      "label": "En curso",
+      "fromCol": 2,
+      "toCol": 2
+    },
+    {
+      "id": "final",
+      "label": "Final",
+      "fromCol": 3,
+      "toCol": 3
+    }
+  ],
+  "nodes": [
+    {
+      "id": "o_pending",
+      "lane": "order",
+      "col": 0,
+      "type": "backend",
+      "label": "Pendiente",
+      "sublabel": "pending"
+    },
+    {
+      "id": "o_confirmed",
+      "lane": "order",
+      "col": 1,
+      "type": "backend",
+      "label": "Confirmado",
+      "sublabel": "confirmed"
+    },
+    {
+      "id": "o_shipped",
+      "lane": "order",
+      "col": 2,
+      "type": "backend",
+      "label": "Enviado",
+      "sublabel": "shipped"
+    },
+    {
+      "id": "o_delivered",
+      "lane": "order",
+      "col": 3,
+      "type": "backend",
+      "label": "Entregado",
+      "sublabel": "delivered"
+    },
+    {
+      "id": "r_draft",
+      "lane": "reservation",
+      "col": 0,
+      "type": "backend",
+      "label": "Borrador",
+      "sublabel": "draft"
+    },
+    {
+      "id": "r_confirmed",
+      "lane": "reservation",
+      "col": 1,
+      "type": "backend",
+      "label": "Confirmada",
+      "sublabel": "confirmed"
+    },
+    {
+      "id": "r_cancelled",
+      "lane": "reservation",
+      "col": 2,
+      "type": "messagebus",
+      "label": "Cancelada",
+      "sublabel": "cancelled"
+    },
+    {
+      "id": "r_completed",
+      "lane": "reservation",
+      "col": 3,
+      "type": "backend",
+      "label": "Completada",
+      "sublabel": "completed"
+    }
+  ],
+  "edges": [
+    {
+      "id": "o1",
+      "from": "o_pending",
+      "to": "o_confirmed",
+      "label": "confirmar"
+    },
+    {
+      "id": "o2",
+      "from": "o_confirmed",
+      "to": "o_shipped",
+      "label": "enviar"
+    },
+    {
+      "id": "o3",
+      "from": "o_shipped",
+      "to": "o_delivered",
+      "label": "entregar"
+    },
+    {
+      "id": "r1",
+      "from": "r_draft",
+      "to": "r_confirmed",
+      "label": "confirmar"
+    },
+    {
+      "id": "r2",
+      "from": "r_confirmed",
+      "to": "r_completed",
+      "label": "completar"
+    },
+    {
+      "id": "r3",
+      "from": "r_draft",
+      "to": "r_cancelled",
+      "label": "cancelar",
+      "variant": "dashed"
+    },
+    {
+      "id": "r4",
+      "from": "r_confirmed",
+      "to": "r_cancelled",
+      "label": "cancelar",
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "o_pending",
+    "o_confirmed",
+    "o_shipped",
+    "o_delivered"
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Estados finales",
+      "items": [
+        "delivered / completed / cancelled no admiten más transiciones",
+        "En Order, destroy solo se permite en pending/confirmed (422 después)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Guards",
+      "items": [
+        "canTransitionTo() valida la transición antes de persistir",
+        "Reservation::destroy cancela vía FSM (soft cancel)"
+      ]
+    }
+  ]
+}

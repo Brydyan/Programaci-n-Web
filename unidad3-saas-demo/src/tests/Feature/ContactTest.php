@@ -20,7 +20,7 @@ class ContactTest extends TestCase
         $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
         $globex = Tenant::create(['name' => 'Globex', 'slug' => 'globex']);
 
-        $ana = User::factory()->create(['tenant_id' => $acme->id]);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
         $gil = User::factory()->create(['tenant_id' => $globex->id]);
 
         $globexContact = $globex->contacts()->create([
@@ -72,10 +72,110 @@ class ContactTest extends TestCase
         $this->assertDatabaseHas('contacts', ['id' => $globexContact->id]);
     }
 
+    public function test_livewire_contact_actions_dispatch_toasts(): void
+    {
+        $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
+        app(TenantManager::class)->setTenant($acme);
+        $this->actingAs($ana);
+
+        Livewire::test(ContactForm::class)
+            ->set('name', 'Cliente Toast')
+            ->call('save')
+            ->assertDispatched('toast', message: 'Contact created.', type: 'success');
+
+        $this->assertFalse(session()->has('contact_status'));
+
+        $contact = Contact::where('name', 'Cliente Toast')->firstOrFail();
+
+        Livewire::test(ContactForm::class)
+            ->call('startEdit', $contact->id)
+            ->set('editingName', 'Cliente Toast Editado')
+            ->call('updateContact')
+            ->assertDispatched('toast', message: 'Contact updated.', type: 'success');
+
+        Livewire::test(ContactForm::class)
+            ->call('deleteContact', $contact->id)
+            ->assertDispatched('toast', message: 'Contact deleted.', type: 'success');
+    }
+
+    public function test_contacts_list_is_paginated_and_resets_on_search(): void
+    {
+        $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
+        app(TenantManager::class)->setTenant($acme);
+        $this->actingAs($ana);
+
+        foreach (range(1, 16) as $i) {
+            $acme->contacts()->create(['name' => sprintf('Contact %02d', $i)]);
+        }
+
+        Livewire::test(ContactForm::class)
+            ->assertSee('Mostrando 1–15 de 16')
+            ->call('gotoPage', 2)
+            ->assertSee('Mostrando 16–16 de 16')
+            ->set('search', 'Contact 01')
+            ->assertSee('Mostrando 1–1 de 1');
+    }
+
+    public function test_contact_avatars_use_initials_and_deterministic_colors(): void
+    {
+        $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
+        app(TenantManager::class)->setTenant($acme);
+        $this->actingAs($ana);
+
+        $acme->contacts()->create(['name' => 'Ana Ruiz']);
+        $acme->contacts()->create(['name' => 'Hugo Paz']);
+        $acme->contacts()->create(['name' => 'Oscar Gil']);
+
+        Livewire::test(ContactForm::class)
+            ->assertSee('AR')
+            ->assertSee('bg-indigo-100 text-indigo-700')
+            ->assertSee('HP')
+            ->assertSee('bg-emerald-100 text-emerald-700')
+            ->assertSee('OG')
+            ->assertSee('bg-amber-100 text-amber-700');
+    }
+
+    public function test_search_empty_state_offers_clear_action(): void
+    {
+        $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
+        app(TenantManager::class)->setTenant($acme);
+        $this->actingAs($ana);
+        $acme->contacts()->create(['name' => 'Ana Ruiz']);
+
+        Livewire::test(ContactForm::class)
+            ->set('search', 'zzz')
+            ->assertSee("Sin resultados para 'zzz'", false)
+            ->assertSee('Limpiar búsqueda')
+            ->set('search', '')
+            ->assertSee('Ana Ruiz');
+    }
+
+    public function test_contact_email_and_phone_have_copy_buttons(): void
+    {
+        $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
+        app(TenantManager::class)->setTenant($acme);
+        $this->actingAs($ana);
+        $acme->contacts()->create([
+            'name' => 'Ana Ruiz',
+            'email' => 'ana@example.com',
+            'phone' => '+51 900 100 200',
+        ]);
+
+        Livewire::test(ContactForm::class)
+            ->assertSee('navigator.clipboard?.writeText', false)
+            ->assertSee('ana@example.com')
+            ->assertSee('+51 900 100 200');
+    }
+
     public function test_contacts_page_renders_on_tenant_subdomain(): void
     {
         $acme = Tenant::create(['name' => 'Acme', 'slug' => 'acme']);
-        $ana = User::factory()->create(['tenant_id' => $acme->id]);
+        $ana = User::factory()->create(['tenant_id' => $acme->id, 'is_owner' => true]);
 
         $response = $this->actingAs($ana)->get('http://acme.localhost/contacts');
 

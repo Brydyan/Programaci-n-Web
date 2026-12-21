@@ -58,11 +58,14 @@ class RegisteredUserController extends Controller
             'slug' => $slug,
         ]);
 
+        $isFirstUser = User::where('tenant_id', $tenant->id)->doesntExist();
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'tenant_id' => $tenant->id,
+            'is_owner' => $isFirstUser,
         ]);
 
         event(new Registered($user));

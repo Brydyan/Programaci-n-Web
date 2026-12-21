@@ -3,10 +3,14 @@
 namespace App\Livewire;
 
 use App\Models\Contact;
+use Illuminate\Auth\Access\AuthorizationException;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class ContactForm extends Component
 {
+    use WithPagination;
+
     public string $name = '';
 
     public string $email = '';
@@ -33,6 +37,8 @@ class ContactForm extends Component
 
     public function save(): void
     {
+        $this->resetPage();
+
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -50,7 +56,7 @@ class ContactForm extends Component
         ]);
 
         $this->reset(['name', 'email', 'phone', 'company', 'notes']);
-        session()->flash('contact_status', __('Contact created successfully.'));
+        $this->dispatch('toast', message: __('Contact created.'), type: 'success');
     }
 
     public function startEdit(int $contactId): void
@@ -84,7 +90,7 @@ class ContactForm extends Component
         ]);
 
         $this->cancelEdit();
-        session()->flash('contact_status', __('Contact updated successfully.'));
+        $this->dispatch('toast', message: __('Contact updated.'), type: 'success');
     }
 
     public function cancelEdit(): void
@@ -102,13 +108,22 @@ class ContactForm extends Component
 
     public function deleteContact(int $contactId): void
     {
+        throw_if(! auth()->user()->isOwner(), AuthorizationException::class);
+
+        $this->resetPage();
+
         Contact::findOrFail($contactId)->delete();
 
         if ($this->editingId === $contactId) {
             $this->cancelEdit();
         }
 
-        session()->flash('contact_status', __('Contact deleted.'));
+        $this->dispatch('toast', message: __('Contact deleted.'), type: 'success');
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
     }
 
     public function render()
@@ -124,7 +139,7 @@ class ContactForm extends Component
                 });
             })
             ->latest()
-            ->get();
+            ->paginate(15);
 
         return view('livewire.contact-form', [
             'contacts' => $contacts,

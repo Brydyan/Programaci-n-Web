@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Modelo de datos multitenant",
+    "output": "docs/diagramas/05-modelo-datos.html",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 70,
+    "gapY": 40,
+    "entityW": 190
+  },
+  "entities": [
+    {
+      "id": "tenants",
+      "label": "tenants",
+      "sublabel": "organización",
+      "row": 4,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "slug",
+          "type": "string",
+          "key": "uk"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "miembros del tenant",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "tenant_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "tenants.id"
+        },
+        {
+          "name": "email",
+          "type": "string",
+          "key": "uk"
+        },
+        {
+          "name": "is_owner",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "id": "projects",
+      "label": "projects",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "tenant_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "tenants.id"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "id": "tasks",
+      "label": "tasks",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "project_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "projects.id"
+        },
+        {
+          "name": "tenant_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "tenants.id"
+        },
+        {
+          "name": "assigned_to",
+          "type": "bigint",
+          "key": "fk",
+          "references": "users.id"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "is_done",
+          "type": "boolean"
+        },
+        {
+          "name": "due_date",
+          "type": "date"
+        },
+        {
+          "name": "priority",
+          "type": "enum"
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "id": "contacts",
+      "label": "contacts",
+      "row": 4,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "tenant_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "tenants.id"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "email",
+          "type": "string"
+        },
+        {
+          "name": "deleted_at",
+          "type": "timestamp"
+        }
+      ]
+    },
+    {
+      "id": "reservations",
+      "label": "reservations",
+      "row": 8,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "tenant_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "tenants.id"
+        },
+        {
+          "name": "date",
+          "type": "date"
+        },
+        {
+          "name": "time",
+          "type": "time"
+        },
+        {
+          "name": "status",
+          "type": "enum"
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "label": "orders",
+      "row": 6,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "tenant_id",
+          "type": "bigint",
+          "key": "fk",
+          "references": "tenants.id"
+        },
+        {
+          "name": "customer_name",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "enum"
+        },
+        {
+          "name": "total",
+          "type": "decimal"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "tenants",
+      "to": "users",
+      "fromCardinality": "one",
+      "toCardinality": "many",
+      "label": "pertenece a"
+    },
+    {
+      "from": "tenants",
+      "to": "projects",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "tenants",
+      "to": "contacts",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "tenants",
+      "to": "reservations",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "tenants",
+      "to": "orders",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    },
+    {
+      "from": "projects",
+      "to": "tasks",
+      "fromCardinality": "one",
+      "toCardinality": "many"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Aislamiento",
+      "items": [
+        "BelongsToTenant aplica WHERE tenant_id = ? en cada query",
+        "projects/tasks/contacts usan soft deletes (deleted_at)",
+        "tasks.assigned_to → users.id ON DELETE SET NULL"
+      ]
+    }
+  ]
+}

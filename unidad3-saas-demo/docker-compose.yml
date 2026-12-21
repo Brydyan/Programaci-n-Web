@@ -1,3 +1,13 @@
+# Hardened profile: production-like services only.
+# No source bind mounts, no Vite dev server, secrets injected via env_file.
+#
+# Development (hot reload + Vite):
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# Secrets live in .env (gitignored). Copy from .env.example first.
+# `required: false` keeps `docker compose config` working on a fresh clone
+# before the first `cp .env.example .env`.
+
 services:
   app:
     build:
@@ -6,32 +16,27 @@ services:
     image: unidad3-app:local
     container_name: unidad3-app
     working_dir: /var/www/html
-    volumes:
-      - ./src:/var/www/html
-      - vendor:/var/www/html/vendor
-      - node_modules:/var/www/html/node_modules
-    ports:
-      - "8000:8000"
+    env_file:
+      - .env
     environment:
-      PHP_CLI_SERVER_WORKERS: 4
-      DB_CONNECTION: pgsql
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: saas_demo
-      DB_USERNAME: saas
-      DB_PASSWORD: secret
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: null
-      REDIS_CLIENT: predis
-      CACHE_STORE: redis
-      QUEUE_CONNECTION: redis
+      PHP_CLI_SERVER_WORKERS: ${PHP_CLI_SERVER_WORKERS:-4}
+    ports:
+      - "${APP_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
     command: php artisan serve --host=0.0.0.0 --port=8000
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - backend
 
   queue-worker:
     build:
@@ -40,70 +45,58 @@ services:
     image: unidad3-app:local
     container_name: unidad3-queue
     working_dir: /var/www/html
-    volumes:
-      - ./src:/var/www/html
-      - vendor:/var/www/html/vendor
-    environment:
-      DB_CONNECTION: pgsql
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: saas_demo
-      DB_USERNAME: saas
-      DB_PASSWORD: secret
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      REDIS_PASSWORD: null
-      REDIS_CLIENT: predis
-      CACHE_STORE: redis
-      QUEUE_CONNECTION: redis
+    env_file:
+      - .env
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
     command: php artisan queue:work redis --sleep=3 --tries=3
     restart: unless-stopped
-
-  vite:
-    image: node:22-alpine
-    container_name: unidad3-vite
-    working_dir: /var/www/html
-    volumes:
-      - ./src:/var/www/html
-      - node_modules:/var/www/html/node_modules
-      - vendor:/var/www/html/vendor
-    ports:
-      - "5173:5173"
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
-    depends_on:
-      - app
+    networks:
+      - backend
 
   db:
     image: postgres:16-alpine
     container_name: unidad3-db
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: saas_demo
-      POSTGRES_USER: saas
-      POSTGRES_PASSWORD: secret
-    ports:
-      - "5434:5432"
+    env_file:
+      - .env
+    # No host port: reachable only from the backend network.
+    expose:
+      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U saas -d saas_demo" ]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - backend
 
   redis:
     image: redis:7-alpine
     container_name: unidad3-redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # No host port: reachable only from the backend network.
+    expose:
+      - "6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
 
 volumes:
   pgdata:
-  node_modules:
-  vendor:
+  redisdata:

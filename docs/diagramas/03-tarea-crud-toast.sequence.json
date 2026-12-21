@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Tarea: creación/edición con toast (Livewire → Alpine)",
+    "output": "docs/diagramas/03-tarea-crud-toast.html",
+    "viewBox": [
+      1000,
+      720
+    ],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "Usuario",
+      "sublabel": "navegador"
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Alpine (Blade)",
+      "sublabel": "formularios y badges"
+    },
+    {
+      "id": "comp",
+      "type": "backend",
+      "label": "TaskList",
+      "sublabel": "componente Livewire"
+    },
+    {
+      "id": "model",
+      "type": "backend",
+      "label": "Task",
+      "sublabel": "Eloquent"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "tasks"
+    },
+    {
+      "id": "toast",
+      "type": "frontend",
+      "label": "Toast Alpine",
+      "sublabel": "aria-live"
+    }
+  ],
+  "segments": [
+    {
+      "from": 120,
+      "to": 360,
+      "label": "Acción del usuario"
+    },
+    {
+      "from": 370,
+      "to": 590,
+      "label": "Feedback inmediato"
+    }
+  ],
+  "messages": [
+    {
+      "from": "user",
+      "to": "ui",
+      "y": 160,
+      "label": "click «Add task» / «Save»",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ui",
+      "to": "comp",
+      "y": 220,
+      "label": "POST /livewire/update (wire:click)"
+    },
+    {
+      "from": "comp",
+      "to": "model",
+      "y": 280,
+      "label": "tasks()->create() / update()"
+    },
+    {
+      "from": "model",
+      "to": "db",
+      "y": 340,
+      "label": "INSERT / UPDATE"
+    },
+    {
+      "from": "db",
+      "to": "model",
+      "y": 390,
+      "label": "ok",
+      "variant": "return"
+    },
+    {
+      "from": "comp",
+      "to": "toast",
+      "y": 450,
+      "label": "dispatch('toast', {message, type})"
+    },
+    {
+      "from": "toast",
+      "to": "user",
+      "y": 510,
+      "label": "banner 3s (auto-cierre)"
+    },
+    {
+      "from": "comp",
+      "to": "ui",
+      "y": 550,
+      "label": "HTML re-render",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "comp",
+      "from": 200,
+      "to": 590,
+      "type": "backend"
+    },
+    {
+      "participant": "db",
+      "from": 320,
+      "to": 400,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Por qué toast y no flash",
+      "items": [
+        "session()->flash() solo se ve tras recarga completa",
+        "Las acciones Livewire puras nunca recargan: el evento viaja por Alpine"
+      ]
+    }
+  ]
+}
