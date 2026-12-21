@@ -20,6 +20,10 @@ class ReservationConcurrencyTest extends TestCase
     {
         parent::setUp();
 
+        if (DB::getDefaultConnection() !== 'pgsql') {
+            $this->markTestSkipped('Requires PostgreSQL — SQLite :memory: cannot share schema between connections.');
+        }
+
         config([
             'database.connections.pgsql_second' => config('database.connections.pgsql'),
         ]);
