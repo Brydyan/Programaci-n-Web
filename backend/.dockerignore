@@ -1,0 +1,10 @@
+# Contexto mínimo para la imagen del backend.
+# El contexto de build es la raíz del repo (ver docker-compose.yml).
+.env
+.env.*
+!.env.example
+coverage.out
+coverage.html
+*.test
+*.exe
+server

@@ -1,0 +1,21 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Overlay SÓLO para desarrollo local.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# Reabre PostgreSQL y Redis en loopback (127.0.0.1) para que `psql`, `redis-cli`
+# o los tests del host puedan conectarse. La entrega endurecida usa únicamente
+# docker-compose.yml (sin puertos de datos).
+# ─────────────────────────────────────────────────────────────────────────────
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5433:5432"
+    networks:
+      app_net:
+
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      app_net:

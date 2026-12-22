@@ -2,6 +2,13 @@ Archivador.zip
 
 .env
 
+# Certificados locales de desarrollo (make certs) y claves privadas
+certs/*.pem
+certs/*.crt
+certs/*.key
+*.pem
+*.key
+
 # Logs
 logs
 *.log

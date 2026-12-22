@@ -1,0 +1,17 @@
+# Contexto de build de la raíz (usado por ./Dockerfile y backend/Dockerfile).
+.git
+.gitignore
+.env
+certs
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/coverage
+backend/server
+backend/coverage.out
+backend/coverage.html
+unidad3-saas-demo
+docs
+odd
+openspec
+*.pdf

@@ -2,38 +2,65 @@ services:
   postgres:
     image: postgres:16.15-alpine
     environment:
-      POSTGRES_USER: multicatalogo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: multicatalogo
+      POSTGRES_USER: ${POSTGRES_USER:-multicatalogo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-multicatalogo}
+    expose:
+      - "5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ../database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U multicatalogo -d multicatalogo"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    networks:
+      - data_net
 
   redis:
     image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    expose:
+      - "6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
+    networks:
+      - data_net
 
   backend:
-    build: ../backend
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
     environment:
-      DATABASE_URL: postgres://multicatalogo:${POSTGRES_PASSWORD}@postgres:5432/multicatalogo?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:-multicatalogo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-multicatalogo}?sslmode=disable
       REDIS_URL: redis:6379
-      JWT_SECRET: ${JWT_SECRET}
-      ALLOWED_ORIGINS: https://brydyan.me
+      JWT_SECRET: ${JWT_SECRET:?define JWT_SECRET en deploy/.env}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://brydyan.me}
       PORT: "3000"
-      APP_ENV: ${APP_ENV}
+      APP_ENV: ${APP_ENV:-production}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     restart: unless-stopped
+    networks:
+      - app_net
+      - data_net
 
   frontend:
     build:
@@ -41,6 +68,8 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL}
     restart: unless-stopped
+    networks:
+      - app_net
 
   web:
     image: caddy:2-alpine
@@ -54,9 +83,13 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
     restart: unless-stopped
+    networks:
+      - app_net
 
   cloudflared:
     image: cloudflare/cloudflared:2026.10.3
@@ -66,9 +99,22 @@ services:
     depends_on:
       - web
     restart: unless-stopped
+    networks:
+      - app_net
 
 volumes:
   pgdata:
     name: multicatalogo_pgdata
+  redisdata:
+    name: multicatalogo_redisdata
   caddy_data:
   caddy_config:
+
+networks:
+  app_net:
+    name: multicatalogo_app_net
+    driver: bridge
+  data_net:
+    name: multicatalogo_data_net
+    driver: bridge
+    internal: true

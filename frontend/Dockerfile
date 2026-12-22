@@ -30,8 +30,14 @@ RUN npm install -g serve
 # Copiar dist del stage anterior
 COPY --from=builder /app/dist ./dist
 
+# Ejecutar sin privilegios (usuario `node` de la imagen oficial).
+USER node
+
 # Exponer puerto
 EXPOSE 5173
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1
 
 # Servir con fallback automático a index.html
 CMD ["serve", "-s", "dist", "-l", "5173"]
