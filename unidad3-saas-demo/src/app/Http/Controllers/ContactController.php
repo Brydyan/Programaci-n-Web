@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contact;
+use App\Support\Csv;
 use App\Tenancy\TenantManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ContactController extends Controller
 {
@@ -59,8 +61,37 @@ class ContactController extends Controller
 
     public function destroy(Contact $contact): RedirectResponse
     {
+        abort_if(! auth()->user()->isOwner(), 403);
+
         $contact->delete();
 
         return back()->with('status', __('Contact deleted.'));
+    }
+
+    /**
+     * Stream the tenant contacts as CSV.
+     */
+    public function export(): StreamedResponse
+    {
+        $contacts = Contact::orderBy('name')->get();
+        $filename = 'contacts-'.now()->toDateString().'.csv';
+
+        return response()->streamDownload(function () use ($contacts): void {
+            $out = fopen('php://output', 'w');
+
+            fputcsv($out, ['name', 'email', 'phone', 'company', 'notes', 'created_at']);
+            foreach ($contacts as $contact) {
+                fputcsv($out, [
+                    Csv::safe($contact->name),
+                    Csv::safe($contact->email),
+                    Csv::safe($contact->phone),
+                    Csv::safe($contact->company),
+                    Csv::safe($contact->notes),
+                    $contact->created_at?->toIso8601String(),
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 }

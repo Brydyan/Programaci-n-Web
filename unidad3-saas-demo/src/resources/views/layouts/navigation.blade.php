@@ -10,6 +10,21 @@
                     </a>
                 </div>
 
+                <!-- Current tenant identity -->
+                @php
+                    $navTenant = app(\App\Tenancy\TenantManager::class)->tenant() ?? auth()->user()?->tenant;
+                    $navInitials = $navTenant
+                        ? collect(explode(' ', $navTenant->name))->filter()->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))->take(2)->implode('')
+                        : '';
+                @endphp
+                @if ($navTenant)
+                    <div class="flex items-center ms-3 gap-2">
+                        <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-indigo-600 text-white text-xs font-bold" aria-hidden="true">{{ $navInitials }}</span>
+                        <span class="hidden sm:inline text-sm font-medium text-gray-700">{{ $navTenant->name }}</span>
+                        <span class="sr-only sm:hidden">{{ $navTenant->name }}</span>
+                    </div>
+                @endif
+
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">

@@ -11,6 +11,7 @@ use App\Tenancy\TenantManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -74,6 +75,12 @@ class OrderController extends Controller
 
     public function destroy(Order $order): Response
     {
+        if (! $order->isCancellable()) {
+            throw ValidationException::withMessages([
+                'status' => "No se puede eliminar un pedido en estado {$order->status}.",
+            ]);
+        }
+
         $order->delete();
 
         return response()->noContent();

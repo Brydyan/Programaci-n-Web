@@ -1,0 +1,36 @@
+# Development overlay: hot reload + Vite dev server.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# Keeps the hardened base untouched; bind mounts exist only here.
+
+services:
+  app:
+    volumes:
+      - ./src:/var/www/html
+      - vendor:/var/www/html/vendor
+      - node_modules:/var/www/html/node_modules
+
+  queue-worker:
+    volumes:
+      - ./src:/var/www/html
+      - vendor:/var/www/html/vendor
+
+  vite:
+    image: node:22-alpine
+    container_name: unidad3-vite
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+      - node_modules:/var/www/html/node_modules
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    depends_on:
+      - app
+    networks:
+      - backend
+
+volumes:
+  vendor:
+  node_modules:

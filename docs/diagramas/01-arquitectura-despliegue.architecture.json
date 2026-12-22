@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "unidad3-saas-demo — Arquitectura de despliegue",
+    "output": "docs/diagramas/01-arquitectura-despliegue.html",
+    "viewBox": [
+      1120,
+      640
+    ],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Navegador",
+      "sublabel": "usuario / auditor",
+      "pos": [
+        40,
+        250
+      ],
+      "size": [
+        150,
+        68
+      ]
+    },
+    {
+      "id": "vite",
+      "type": "frontend",
+      "label": "Vite (dev)",
+      "sublabel": "HMR :5173",
+      "pos": [
+        40,
+        430
+      ],
+      "size": [
+        150,
+        68
+      ]
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "app (Laravel)",
+      "sublabel": "php artisan serve :8000",
+      "pos": [
+        270,
+        250
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "queue-worker",
+      "sublabel": "queue:work redis",
+      "pos": [
+        270,
+        430
+      ],
+      "size": [
+        180,
+        80
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL 16",
+      "sublabel": "db:5432",
+      "pos": [
+        560,
+        160
+      ],
+      "size": [
+        170,
+        80
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis 7",
+      "sublabel": "redis:6379",
+      "pos": [
+        560,
+        380
+      ],
+      "size": [
+        170,
+        80
+      ]
+    },
+    {
+      "id": "pgvol",
+      "type": "database",
+      "label": "Volumen pgdata",
+      "sublabel": "tenants, pedidos, tareas",
+      "pos": [
+        830,
+        160
+      ],
+      "size": [
+        170,
+        68
+      ]
+    },
+    {
+      "id": "redisvol",
+      "type": "database",
+      "label": "Volumen redisdb",
+      "sublabel": "cache y colas",
+      "pos": [
+        830,
+        380
+      ],
+      "size": [
+        170,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "app",
+      "label": "HTTP :8000",
+      "variant": "emphasis"
+    },
+    {
+      "from": "browser",
+      "to": "vite",
+      "label": ":5173 (solo dev)",
+      "variant": "dashed"
+    },
+    {
+      "from": "app",
+      "to": "db",
+      "label": "SQL (scope tenant)"
+    },
+    {
+      "from": "app",
+      "to": "redis",
+      "label": "cache + dispatch"
+    },
+    {
+      "from": "redis",
+      "to": "worker",
+      "label": "jobs"
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "escribe"
+    },
+    {
+      "from": "db",
+      "to": "pgvol",
+      "label": "persiste",
+      "variant": "dashed"
+    },
+    {
+      "from": "redis",
+      "to": "redisvol",
+      "label": "persiste",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Perfil endurecido (Compose)",
+      "items": [
+        "Solo el puerto 8000 se publica al host",
+        "db y redis viven en la red backend (bridge) con DNS por servicio",
+        "Secrets por env_file (.env gitignored)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Multitenancy",
+      "items": [
+        "El subdominio (acme.localhost) resuelve el tenant",
+        "BelongsToTenant filtra toda query por tenant_id",
+        "Fail-closed sin contexto en peticiones HTTP"
+      ]
+    }
+  ]
+}

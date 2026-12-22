@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Ciclo de un request multitenant (/projects)",
+    "output": "docs/diagramas/02-request-tenant.html",
+    "viewBox": [
+      1000,
+      860
+    ],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Navegador",
+      "sublabel": "acme.localhost:8000"
+    },
+    {
+      "id": "resolve",
+      "type": "backend",
+      "label": "ResolveTenant",
+      "sublabel": "middleware web"
+    },
+    {
+      "id": "manager",
+      "type": "backend",
+      "label": "TenantManager",
+      "sublabel": "singleton"
+    },
+    {
+      "id": "guard",
+      "type": "backend",
+      "label": "TenantGuard",
+      "sublabel": "EnsureTenantContext"
+    },
+    {
+      "id": "handler",
+      "type": "backend",
+      "label": "Projects",
+      "sublabel": "controller"
+    },
+    {
+      "id": "scope",
+      "type": "backend",
+      "label": "BelongsToTenant",
+      "sublabel": "global scope"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "db:5432"
+    }
+  ],
+  "segments": [
+    {
+      "from": 120,
+      "to": 256,
+      "label": "Resolución del tenant"
+    },
+    {
+      "from": 270,
+      "to": 410,
+      "label": "Guard de contexto"
+    },
+    {
+      "from": 424,
+      "to": 720,
+      "label": "Consulta aislada por tenant"
+    }
+  ],
+  "messages": [
+    {
+      "from": "browser",
+      "to": "resolve",
+      "y": 160,
+      "label": "GET /projects (Host: acme.localhost)",
+      "variant": "emphasis"
+    },
+    {
+      "from": "resolve",
+      "to": "manager",
+      "y": 210,
+      "label": "setTenant(acme)"
+    },
+    {
+      "from": "resolve",
+      "to": "browser",
+      "y": 260,
+      "label": "next()",
+      "variant": "return"
+    },
+    {
+      "from": "guard",
+      "to": "manager",
+      "y": 320,
+      "label": "id() != null?"
+    },
+    {
+      "from": "manager",
+      "to": "guard",
+      "y": 370,
+      "label": "tenant id",
+      "variant": "return"
+    },
+    {
+      "from": "guard",
+      "to": "handler",
+      "y": 420,
+      "label": "handle()"
+    },
+    {
+      "from": "handler",
+      "to": "scope",
+      "y": 480,
+      "label": "Project::with(tasks)->get()"
+    },
+    {
+      "from": "scope",
+      "to": "db",
+      "y": 550,
+      "label": "SELECT ... WHERE tenant_id = ?"
+    },
+    {
+      "from": "db",
+      "to": "scope",
+      "y": 610,
+      "label": "filas",
+      "variant": "return"
+    },
+    {
+      "from": "scope",
+      "to": "handler",
+      "y": 670,
+      "label": "solo filas del tenant",
+      "variant": "return"
+    },
+    {
+      "from": "handler",
+      "to": "browser",
+      "y": 730,
+      "label": "200 HTML",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "resolve",
+      "from": 140,
+      "to": 265,
+      "type": "backend"
+    },
+    {
+      "participant": "guard",
+      "from": 300,
+      "to": 425,
+      "type": "backend"
+    },
+    {
+      "participant": "handler",
+      "from": 410,
+      "to": 735,
+      "type": "backend"
+    },
+    {
+      "participant": "db",
+      "from": 530,
+      "to": 620,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Invariante clave",
+      "items": [
+        "Sin tenant resuelto, EnsureTenantContext redirige al subdominio o responde 400/404",
+        "El scope se apila con SoftDeletes: tenant_id = ? AND deleted_at IS NULL"
+      ]
+    }
+  ]
+}

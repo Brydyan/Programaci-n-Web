@@ -32,6 +32,11 @@ class Tenant extends Model
         return $this->hasMany(Contact::class);
     }
 
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
     /**
      * URL absoluta del subdominio del tenant conservando esquema y puerto.
      */
