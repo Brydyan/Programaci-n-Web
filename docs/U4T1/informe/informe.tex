@@ -1,0 +1,520 @@
+\documentclass[12pt,a4paper]{article}
+
+% ── Paquetes ─────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.5cm,headheight=15pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{microtype}
+\setlength{\emergencystretch}{2em}
+
+% ── Colores ───────────────────────────────────────────────────────────────────
+\definecolor{pass}{RGB}{34,139,34}
+\definecolor{pending}{RGB}{180,100,0}
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+\definecolor{primary}{RGB}{30,60,120}
+
+% ── Listings (bash) ───────────────────────────────────────────────────────────
+\lstset{
+  backgroundcolor=\color{codebg},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codeframe},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+}
+\lstdefinestyle{bash}{language=bash}
+\lstdefinestyle{output}{
+  basicstyle=\ttfamily\footnotesize\color{primary},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{codeframe},
+}
+
+% ── Encabezado / pie ──────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\lhead{\small U4~T1 — Endurecimiento y Orquestación Segura con Docker Compose}
+\rhead{\small Framework Programación Web · FACSISTEL--UPSE}
+\cfoot{\thepage}
+
+% ── Secciones sin sangría extra ───────────────────────────────────────────────
+\titleformat{\section}[block]
+  {\large\bfseries\color{primary}}{\thesection.}{0.5em}{}[\titlerule]
+\titleformat{\subsection}[block]
+  {\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+
+% ── Comandos de ayuda ─────────────────────────────────────────────────────────
+\newcommand{\pass}{\textcolor{pass}{\textbf{PASS}}}
+\newcommand{\pend}{\textcolor{pending}{\textbf{PENDIENTE}}}
+\newcommand{\placeholder}[1]{\textit{\textcolor{gray}{[#1]}}}
+\newcommand{\screenshot}[1]{%
+  \begin{center}
+    \fbox{\parbox{0.85\linewidth}{%
+      \centering\vspace{1.5cm}
+      \textit{\small Captura: #1}
+      \vspace{1.5cm}
+    }}
+  \end{center}
+}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ── PORTADA ──────────────────────────────────────────────────────────────────
+\begin{titlepage}
+  \centering
+  \vspace*{1cm}
+
+  {\Large\bfseries Universidad Estatal Península de Santa Elena\\[0.3em]
+  \large Facultad de Sistemas y Telecomunicaciones}\\[0.5em]
+  {\normalsize Ingeniería en Software · Séptimo Semestre}
+
+  \vspace{1.5cm}
+  \rule{\linewidth}{1pt}\\[0.4em]
+  {\LARGE\bfseries\color{primary}
+    Endurecimiento y Orquestación Segura\\
+    de Backend Laravel con Docker Compose}\\[0.4em]
+  {\large Unidad 4 — Tarea 1}\\[0.2em]
+  \rule{\linewidth}{1pt}
+
+  \vspace{1cm}
+
+  \begin{tabularx}{\linewidth}{lX}
+    \toprule
+    \textbf{Asignatura}       & Framework Programación Web \\
+    \textbf{Docente}          & Ing.\ Carlos Muñoz \\
+    \textbf{Autor}            & Andy Bryan Alejandro Vera \\
+    \textbf{Repositorio}      & \url{https://github.com/Brydyan/Programaci-n-Web} \\
+    \textbf{Rama}             & \texttt{brydyan/u4t1-correciones} \\
+    \textbf{Stack}            & Laravel 13 / PHP 8.4 / PostgreSQL 16 / Redis 7 \\
+    \textbf{Fecha}            & Diciembre 2026 \\
+    \midrule
+    \textbf{Revisor asignado} & Yandris Rivera Torres \\
+    \midrule
+    \textbf{Estudiante verificado} & SaidJuniorProgrammer \\
+    \textbf{Repositorio verificado} & \url{https://github.com/SaidJuniorProgrammer/Procesamiento_Pedidos} \\
+    \bottomrule
+  \end{tabularx}
+
+  \vfill
+  {\small Diciembre de 2026}
+\end{titlepage}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sección A — Auditoría y Endurecimiento del Proyecto Propio}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\subsection{Diagnóstico inicial (Antes vs.\ Después)}
+
+La tabla siguiente resume las vulnerabilidades detectadas en el proyecto original
+y las correcciones aplicadas en cada fase de endurecimiento.
+
+\begin{longtable}{p{3cm}p{5cm}p{5.5cm}}
+  \toprule
+  \textbf{Aspecto} & \textbf{Antes (original)} & \textbf{Después (endurecido)} \\
+  \midrule
+  \endhead
+  Credenciales      & Inline en \texttt{docker-compose.yml}
+                    & Externalizadas en \texttt{.env} vía \texttt{env\_file} \\
+  \addlinespace
+  Código fuente     & Bind mount \texttt{./src} en producción
+                    & Solo en overlay dev; imagen contiene el código \\
+  \addlinespace
+  Red               & Red default de Compose
+                    & Red \texttt{backend} bridge con DNS por servicio \\
+  \addlinespace
+  Puerto PostgreSQL & \texttt{5434:5432} publicado al host
+                    & Solo \texttt{expose: ["5432"]} (interno) \\
+  \addlinespace
+  Puerto Redis      & \texttt{6379:6379} publicado al host
+                    & Solo \texttt{expose: ["6379"]} (interno) \\
+  \addlinespace
+  Vite dev server   & Siempre levantado
+                    & Solo en \texttt{docker-compose.dev.yml} \\
+  \addlinespace
+  Dockerfile        & Single-stage, usuario root, $\approx$412~MB
+                    & Multi-stage (builder/assets/runtime), \texttt{appuser}, $\approx$261~MB \\
+  \addlinespace
+  Healthchecks      & Solo PostgreSQL
+                    & PostgreSQL + Redis + API Laravel (\texttt{/up}) \\
+  \addlinespace
+  Arranque ordenado & \texttt{condition: service\_started}
+                    & \texttt{condition: service\_healthy} \\
+  \addlinespace
+  Restart policy    & Solo en algunos servicios
+                    & \texttt{unless-stopped} en todos los servicios críticos \\
+  \bottomrule
+\end{longtable}
+
+% ── F1 ───────────────────────────────────────────────────────────────────────
+\subsection{Fase 1 — Secretos, Red Aislada y Volúmenes Nombrados \quad \pass}
+
+\textbf{Cambios aplicados:}
+\begin{itemize}[leftmargin=1.5em]
+  \item Todas las credenciales movidas a \texttt{.env} referenciado con \texttt{env\_file}.
+  \item Creada red \texttt{backend} (driver \texttt{bridge}); todos los servicios la usan.
+  \item Código fuente embebido en imagen; bind mounts solo en overlay de desarrollo.
+  \item Volúmenes nombrados \texttt{pgdata} y \texttt{redisdata} para persistencia.
+\end{itemize}
+
+\textbf{Verificación — sin credenciales inline:}
+\begin{lstlisting}[style=bash]
+grep -c "password\|secret\|POSTGRES_PASSWORD" unidad3-saas-demo/docker-compose.yml
+# Esperado: 0
+\end{lstlisting}
+
+\textbf{Verificación — DNS interno funcional:}
+\begin{lstlisting}[style=bash]
+docker compose exec app sh -c "nc -zv db 5432 && echo 'db OK' && nc -zv redis 6379 && echo 'redis OK'"
+\end{lstlisting}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/f1_evidence.png}
+\end{center}
+
+% ── F2 ───────────────────────────────────────────────────────────────────────
+\subsection{Fase 2 — Multi-Stage Build y Ejecución sin root \quad \pass}
+
+\textbf{Etapas del Dockerfile:}
+\begin{center}
+\begin{tabular}{llp{6cm}}
+  \toprule
+  \textbf{Etapa} & \textbf{Base} & \textbf{Función} \\
+  \midrule
+  \texttt{builder} & \texttt{php:8.4-cli-alpine}
+    & Instala extensiones + \texttt{composer install --no-dev} \\
+  \texttt{assets}  & \texttt{node:22-alpine}
+    & \texttt{npm ci \&\& npm run build} → \texttt{public/build/} \\
+  \texttt{runtime} & \texttt{php:8.4-cli-alpine}
+    & Copia resultado; crea \texttt{appuser} (uid 1001) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Verificación — usuario no privilegiado:}
+\begin{lstlisting}[style=bash]
+docker compose exec app id
+# Esperado: uid=1001(appuser) gid=1001(appgroup)
+
+docker compose exec app which composer 2>&1 || echo "composer not found"
+# Esperado: composer not found
+
+docker images | grep unidad3
+# Esperado: imagen <= 300 MB (actual: ~261 MB)
+\end{lstlisting}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/f2_evidence.png}
+\end{center}
+
+% ── F3 ───────────────────────────────────────────────────────────────────────
+\subsection{Fase 3 — Cierre de Puertos de Datos \quad \pass}
+
+\textbf{Cambios aplicados:}
+\begin{itemize}[leftmargin=1.5em]
+  \item Eliminado \texttt{ports:} en \texttt{db} (PostgreSQL 5432) y \texttt{redis} (6379).
+  \item Reemplazado por \texttt{expose:} — accesibles solo dentro de la red \texttt{backend}.
+  \item Único puerto publicado al host: \texttt{app:8000}.
+\end{itemize}
+
+\textbf{Verificación — puertos cerrados desde el host:}
+\begin{lstlisting}[style=bash]
+nc -zv localhost 5432 2>&1 | grep -i "refused\|failed"
+# Esperado: Connection refused
+
+nc -zv localhost 6379 2>&1 | grep -i "refused\|failed"
+# Esperado: Connection refused
+
+curl -fsS http://localhost:8000/up | grep -o "Application up"
+# Esperado: Application up
+\end{lstlisting}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/f3_evidence.png}
+\end{center}
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{screenshots/f3_web_up.png}
+\end{center}
+
+% ── F4 ───────────────────────────────────────────────────────────────────────
+\subsection{Fase 4 — Healthchecks, Arranque Ordenado y Reinicio Automático \quad \pass}
+
+\textbf{Healthchecks configurados:}
+\begin{center}
+\begin{tabular}{lp{7cm}p{4cm}}
+  \toprule
+  \textbf{Servicio} & \textbf{Comando} & \textbf{Parámetros} \\
+  \midrule
+  \texttt{db}    & \texttt{pg\_isready -U \$POSTGRES\_USER}
+                 & interval 5s / timeout 5s / retries 10 \\
+  \texttt{redis} & \texttt{redis-cli ping}
+                 & interval 5s / timeout 3s / retries 5 \\
+  \texttt{app}   & \texttt{wget -q -O /dev/null http://127.0.0.1:8000/up}
+                 & interval 10s / timeout 5s / retries 5 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\texttt{app} y \texttt{queue-worker} tienen \texttt{depends\_on.condition: service\_healthy}
+sobre \texttt{db} y \texttt{redis}. Todos los servicios tienen \texttt{restart: unless-stopped}.
+
+\textbf{Verificación — estado healthy y reinicio automático:}
+\begin{lstlisting}[style=bash]
+docker compose ps
+# Esperado: app, db, redis con STATUS "Up X minutes (healthy)"
+
+# Simular caida abrupta del proceso interno (no docker stop)
+pids=$(docker compose exec -T app sh -c \
+  'ps -o pid,args | grep "php -S" | grep -v grep | awk "{print \$1}"')
+[ -z "$pids" ] && echo "FAIL: no php -S found" && exit 1
+for p in $pids; do docker compose exec -T app kill -9 "$p" || true; done
+sleep 25
+docker inspect --format='{{.RestartCount}}' unidad3-app
+# Esperado: >= 1
+
+curl -fsS http://localhost:8000/up | grep -o "Application up"
+# Esperado: Application up
+\end{lstlisting}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/f4_evidence.png}
+\end{center}
+
+% ── Stats ────────────────────────────────────────────────────────────────────
+\subsection{Consumo de recursos — \texttt{docker compose stats}}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/f_stats.png}
+\end{center}
+
+Consumo total en RAM: \textasciitilde134~MiB (app 66 + worker 38 + db 19 + redis 10).
+Imagen final multi-stage: \textbf{261~MB} frente a los \textbf{412~MB} de la imagen
+single-stage original — reducción del \textbf{37\,\%}.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sección B — Evidencia de Despliegue Propio en Máquina Ajena}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Esta sección contiene las capturas proporcionadas por
+\textbf{Yandris Rivera Torres} que demuestran el despliegue exitoso
+del proyecto de Andy Bryan Alejandro Vera en un equipo distinto.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+  \toprule
+  \textbf{Revisor}     & Yandris Rivera Torres \\
+  \textbf{Directorio} & \texttt{\textasciitilde/Documentos/GitHub/Framework.Saas.Laravel} \\
+  \textbf{SO / Docker} & Linux · Docker 29.10.2 · Compose 5.8.1 \\
+  \textbf{Fecha}       & 22/12/2026 \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Clonación y arranque limpio}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/seccion_b_deploy_yandris.jpg}
+\end{center}
+
+\noindent La imagen muestra la máquina de Yandris Rivera Torres ejecutando
+\texttt{bash scripts/dev/verify-u4t1.sh} sobre el repositorio clonado en
+\texttt{\textasciitilde/Documentos/GitHub/Framework.Saas.Laravel}.
+El build multi-etapa completa \textbf{33/33} etapas exitosamente tras aplicar
+el parche \texttt{COPY -{}-from=builder /app/vendor} documentado en su auditoría.
+Las verificaciones C1 y C2 arrojan \textbf{PASS} en todos los controles.
+
+\subsection{Evidencia completa de la auditoría}
+
+\noindent Los resultados completos — docker compose ps (todos healthy), ejecución
+non-root (appuser uid 1001), puertos 5432/6379 cerrados al host, healthchecks,
+restart automático y flujo E2E — están documentados en el acta adjunta
+\textbf{AUDITORIA\_ANDY\_BRYAN.pdf} elaborada por Yandris Rivera Torres
+(FACSISTEL-UPSE, 22 de diciembre de 2026).
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Sección C — Acta de Verificación Cruzada al Compañero}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\subsection{Datos del estudiante verificado}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+  \toprule
+  \textbf{Estudiante verificado} & SaidJuniorProgrammer \\
+  \textbf{Repositorio}           & \url{https://github.com/SaidJuniorProgrammer/Procesamiento_Pedidos} \\
+  \textbf{Rama}                  & \texttt{main} \\
+  \textbf{Entorno auditor}       & Linux Mounstry 7.3.8-1-cachyos x86\_64 · Docker 29.10.2 \\
+  \textbf{Fecha auditoría}       & 22 de diciembre de 2026 \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Resultado del despliegue limpio}
+
+\begin{lstlisting}[style=bash]
+cp .env.example .env
+docker compose up -d --build
+# Resultado: EXITOSO
+# 4 servicios en estado (healthy) sin modificar codigo fuente.
+# Entrypoint ejecuto migrate --force automaticamente.
+\end{lstlisting}
+
+\subsection{Lista de cotejo — 9 criterios de auditoría}
+
+Cada ítem marcado como \textbf{Sí} está respaldado por evidencia de terminal capturada durante la auditoría.
+
+{\small
+\sloppy
+\begin{longtable}{cp{3.5cm}p{5.5cm}cc}
+  \toprule
+  \textbf{N.°} & \textbf{Criterio} & \textbf{Evidencia técnica}
+               & \textbf{Cumple} & \textbf{Observaciones} \\
+  \midrule
+  \endhead
+  1 & Estructura declarativa y secretos
+    & \texttt{compose.yaml} define \texttt{services}, \texttt{networks},
+      \texttt{volumes}, \texttt{env\_file} (4 ocurrencias).
+      0 credenciales hardcoded. \texttt{.env} no trackeado en git.
+      \texttt{.dockerignore} excluye \texttt{.env}, \texttt{vendor}, \texttt{.git}.
+    & Sí & \\
+  \addlinespace
+  2 & Despliegue limpio reproducible
+    & \texttt{cp .env.example .env \&\& docker compose up -d --build} → EXITOSO
+      sin modificar código fuente. \texttt{.env.example} con 41 claves.
+      \texttt{README.md} con instrucciones paso a paso.
+    & Sí & \\
+  \addlinespace
+  3 & Multi-stage build optimizado
+    & 3 etapas: \texttt{ext-builder} (extensiones C), \texttt{vendor-builder}
+      (\texttt{composer:2}), \texttt{runtime} (\texttt{php:8.3-fpm-alpine}).
+      Sin \texttt{composer}/\texttt{git} en etapa final.
+      \texttt{USER appuser} línea 86 $<$ \texttt{ENTRYPOINT} línea 91.
+      Imagen: 190~MB.
+    & Sí & \\
+  \addlinespace
+  4 & Ejecución sin usuario \texttt{root}
+    & \texttt{docker compose exec app id} →
+      \texttt{uid=1000(appuser) gid=1000(appuser)}.
+      Worker: \texttt{uid=1000(appuser)} también.
+    & Sí & \\
+  \addlinespace
+  5 & Red aislada y cierre de puertos
+    & \texttt{nc localhost 5432} → refused.
+      \texttt{nc localhost 6379} → refused.
+      Solo \texttt{0.0.0.0:8000} publicado al host.
+      DNS interno \texttt{postgres:5432} accesible desde contenedor \texttt{app}.
+    & Sí & \\
+  \addlinespace
+  6 & Persistencia con volúmenes nombrados
+    & \texttt{pedidos\_pgdata} (PostgreSQL) y \texttt{redisdata}
+      (Redis) declarados como top-level volumes (\texttt{driver: local}).
+      Sin bind mounts de datos.
+    & Sí & \\
+  \addlinespace
+  7 & Healthchecks y orden de arranque
+    & \texttt{docker compose ps}: app/db/redis/worker todos \texttt{(healthy)}.
+      \texttt{service\_healthy} aparece 4 veces en \texttt{compose.yaml}.
+      \texttt{pg\_isready} y \texttt{redis-cli ping} presentes.
+    & Sí & \\
+  \addlinespace
+  8 & Reinicio automático (resiliencia)
+    & \texttt{restart: unless-stopped} en 4 servicios.
+      Crash test: PIDs 15/16/18 eliminados →
+      \texttt{RestartCount} 0$\to$1,
+      \texttt{State=running} tras 25~s,
+      \texttt{/api/health} responde \texttt{healthy}.
+    & Sí & \\
+  \addlinespace
+  9 & Flujo E2E y diagnóstico en vivo
+    & \texttt{GET /api/health} → HTTP 200 \texttt{\{"status":"healthy",...\}}.
+      \texttt{POST /api/login} → token Bearer \texttt{psaas\_*}.
+      \texttt{POST /api/pedidos} → HTTP 201, pedido creado con stock descontado.
+      Worker procesó \texttt{NotificarPedidoCreado} en 23~ms.
+      Sin errores críticos en logs de \texttt{app}.
+    & Sí & \\
+  \bottomrule
+\end{longtable}
+}
+
+\subsection{Capturas de verificación al compañero}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/c_deploy.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/c_ps.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/c_hardening.png}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{screenshots/c_e2e.png}
+\end{center}
+
+\subsection{Resultado de la auditoría}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{Xc}
+  \toprule
+  \textbf{Resultado} & \textbf{Selección} \\
+  \midrule
+  Aprobado — despliega limpio y cumple todos los 9 controles & \textbf{(X)} \\
+  Aprobado con observaciones — levanta, incumplimientos menores & ( ) \\
+  No reproducible / Rechazado — falla despliegue o criterio crítico & ( ) \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Resumen técnico del auditor}
+
+El proyecto del compañero despliega limpiamente con \texttt{cp .env.example .env \&\& docker compose up -d --build}
+sin ninguna modificación al código fuente; el entrypoint ejecuta \texttt{migrate --force} automáticamente al
+detectar PostgreSQL y Redis en estado \texttt{healthy}.
+El \texttt{Dockerfile} implementa 3 etapas separadas (\texttt{ext-builder}, \texttt{vendor-builder}, \texttt{runtime})
+con imagen final de \textbf{190~MB} sin herramientas de compilación ni credenciales.
+La ejecución es completamente non-root (\texttt{appuser} UID~1000) tanto en el contenedor \texttt{app}
+como en el \texttt{worker}; los puertos de datos (5432, 6379) están correctamente aislados mediante
+\texttt{expose} y el único punto de entrada al host es HTTP \texttt{:8000}.
+El flujo E2E completo funciona: autenticación Sanctum, creación transaccional de pedidos con
+\texttt{lockForUpdate}, procesamiento asíncrono de jobs en Redis (23~ms) y sonda de salud
+verificando PostgreSQL y Redis simultáneamente.
+
+\vspace{1cm}
+\hrule
+\vspace{0.5cm}
+
+\begin{center}
+  \small
+  Informe elaborado por Andy Bryan Alejandro Vera como parte de la evaluación U4~T1 —
+  Framework de Programación Web · Ing.\ Carlos Muñoz · FACSISTEL--UPSE · Diciembre 2026 \\[0.3em]
+  Repositorio: \url{https://github.com/Brydyan/Programaci-n-Web}
+\end{center}
+
+\end{document}
