@@ -79,18 +79,71 @@ actúe como revisor de Alison Reyes Ricardo.}}
 
 \section{Sección A -- Auditoría y Endurecimiento Propio}
 
-Proyecto propio: \url{https://github.com/yan2005dris-afk/Framework.Saas.Laravel}
-(\texttt{compose.yaml} endurecido: API + worker + PostgreSQL + Redis, red
-\texttt{edge} publicada y red \texttt{backend} interna, Redis con contraseña,
-\texttt{env\_file} sin secretos en Git, volúmenes nombrados y healthchecks con
-\texttt{service\_healthy}).
+Proyecto propio: \url{https://github.com/yan2005dris-afk/Framework.Saas.Laravel}.
+El endurecimiento y su verificación están documentados en
+\texttt{docs/u4-t1-compose-seguro.md} del repositorio. El \texttt{compose.yaml}
+define API Laravel, worker de colas, PostgreSQL 16 y Redis 7; sólo la API
+publica HTTP (8000), los datos viven en la red \texttt{backend} interna y Redis
+exige contraseña.
 
-\medskip
-\noindent\pendiente{completar con: tabla comparativa Antes vs.\ Después,
-vulnerabilidades corregidas, reducción del tamaño de imagen y capturas de
-verificación non-root, puertos 5432/6379 cerrados desde el host,
-\texttt{docker compose ps} (healthy), \texttt{docker compose stats} y prueba
-de reinicio automático.}
+\subsection{Tabla comparativa Antes vs.\ Después}
+
+\begin{longtable}{@{}p{0.16\textwidth}p{0.40\textwidth}p{0.40\textwidth}@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Antes} & \textbf{Después} \\
+\midrule
+\endhead
+Imagen de la app & 320 MB (319\,587\,467 bytes), Dockerfile original & 258 MB (258\,030\,336 bytes) en etapa \texttt{runtime} \\
+Herramientas en runtime & Composer, Node, npm, git, unzip & Sin Composer, Node ni npm \\
+Usuario del proceso & root (sin \texttt{USER}) & \texttt{app} (uid/gid 10001) en API y worker \\
+Puertos publicados & 8000, 5173, 5434$\to$5432, 9092, 8081/8082/8084/8085, 8443 & Sólo 8000 (API); PostgreSQL y Redis sin puerto host \\
+Secretos & \texttt{DB\_PASSWORD: secret} inline; sin \texttt{.env.example} raíz & \texttt{.env.example} sin secretos reales; \texttt{.env} ignorado por Git \\
+Persistencia & \texttt{pgdata}, \texttt{vendor}, \texttt{node\_modules}, \texttt{kafka-data} & Volúmenes nombrados \texttt{saas\_u4\_t1\_postgres\_data}, \texttt{...\_redis\_data}, \texttt{...\_app\_storage}, \texttt{...\_app\_bootstrap\_cache} \\
+Healthchecks & PostgreSQL y microservicios; app/Vite sin healthcheck & API (HTTP + BD + Redis), PostgreSQL (\texttt{pg\_isready}) y Redis (\texttt{redis-cli ping}) \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Reducción del tamaño de imagen:} de 319\,587\,467 a
+258\,030\,336 bytes ($\approx$ \textbf{19,3\,\%}).
+
+\subsection{Verificación de los nueve controles}
+
+El script \texttt{scripts/dev/verify-u4-t1.sh} ejecutó la verificación real:
+\textbf{47 passed, 1 inconclusive, 0 failed}. El único inconcluso (conexión del
+host al puerto 5432) se debe a que ese puerto del host está ocupado por otro
+proyecto; el stack no lo publica (\texttt{docker compose port} $\to$ \texttt{:0}).
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Non-root:} \texttt{whoami} $\to$ \texttt{app}; \texttt{id} $\to$
+        \texttt{uid=10001(app) gid=10001(app)} en API y worker; escritura sólo
+        en \texttt{storage/} y \texttt{bootstrap/cache/}.
+  \item \textbf{Puertos:} PostgreSQL y Redis sin \texttt{HostPort}; sólo
+        \texttt{0.0.0.0:8000->8000/tcp} publicado.
+  \item \textbf{Healthchecks:} API, PostgreSQL y Redis \texttt{(healthy)};
+        5 condiciones \texttt{service\_healthy}; \texttt{restart: unless-stopped}
+        en los cuatro servicios.
+  \item \textbf{Persistencia:} pedido y clave Redis intactos tras
+        \texttt{down}/\texttt{up}.
+  \item \textbf{Reinicio automático:} \texttt{RestartCount} de 0 a 1 en API y
+        worker tras fallo simulado; ambos recuperados.
+  \item \textbf{E2E:} JWT + tenant; \texttt{POST /api/v1/pedidos} 201,
+        \texttt{PUT .../estado} 200, worker procesa el job; un token de otro
+        tenant devuelve 404.
+\end{itemize}
+
+\begin{lstlisting}
+$ docker compose ps
+saas-u4-t1-api-1       Up (healthy)   0.0.0.0:8000->8000/tcp
+saas-u4-t1-postgres-1  Up (healthy)   5432/tcp
+saas-u4-t1-redis-1     Up (healthy)   6379/tcp
+saas-u4-t1-worker-1    Up             8000/tcp
+
+$ docker compose stats --no-stream
+saas-u4-t1-worker-1    0.05%  41.03MiB / 14.82GiB
+saas-u4-t1-api-1       0.01%  74.39MiB / 14.82GiB
+saas-u4-t1-postgres-1  0.01%  29.46MiB / 14.82GiB
+saas-u4-t1-redis-1     0.39%  12.56MiB / 14.82GiB
+\end{lstlisting}
 
 \section{Sección B -- Evidencia de Despliegue Propio en Máquina Ajena}
 
@@ -381,8 +434,9 @@ principal: fijar imágenes por digest y añadir \texttt{healthcheck} al worker.
 \subsection*{Limitaciones}
 
 \begin{itemize}[leftmargin=1.2em]
-  \item Secciones A y B quedan pendientes de las evidencias propias y de la
-        revisora Alison Reyes Ricardo.
+  \item La Sección B queda pendiente de las capturas de la revisora Alison
+        Reyes Ricardo en su máquina ajena. La Sección A puede complementarse
+        con capturas propias equivalentes a las de la Sección C.
   \item La auditoría se ejecutó sobre \texttt{develop}; una auditoría previa
         realizada por error sobre \texttt{main} quedó descartada.
   \item Los certificados y credenciales locales usados en la prueba no se
