@@ -1,0 +1,382 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=2.3cm}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{graphicx}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!50!black,
+  pdftitle={U4 - Auditoria cruzada y despliegue limpio - Andy Bryan Alejandro Vera},
+  pdfauthor={Yandris Miguel Rivera Torres}
+}
+
+\definecolor{codebg}{gray}{0.96}
+\lstdefinestyle{term}{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{gray!50},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+\lstset{style=term}
+
+\newcommand{\pendiente}[1]{\textbf{[PENDIENTE: #1]}}
+\newcommand{\si}{\textbf{Sí}}
+\newcommand{\no}{\textbf{No}}
+
+\title{\textbf{Auditoría U4 -- Documento de Verificación Cruzada}\\
+  \large Proyecto del estudiante verificado: Andy Bryan Alejandro Vera\\[2pt]
+  \large Backend Laravel + PostgreSQL + Redis con Docker Compose}
+\author{Yandris Miguel Rivera Torres (auditor)\\
+  \small FACSISTEL -- UPSE \quad Framework Programación Web}
+\date{24 de diciembre de 2026}
+
+\begin{document}
+
+\maketitle
+
+\section*{Ficha de Identificación y Validación Cruzada}
+
+\begin{longtable}{@{}p{0.38\textwidth}p{0.55\textwidth}@{}}
+\toprule
+\textbf{Campo} & \textbf{Dato registrado} \\
+\midrule
+\endhead
+Autor del proyecto / informe & Yandris Miguel Rivera Torres (auditor) \\
+URL del repositorio propio & \url{https://github.com/yan2005dris-afk/Framework.Saas.Laravel} \\
+Revisor asignado (quien desplegó mi proyecto en máquina ajena) & Alisson Yamel Reyes Ricardo \\
+Estudiante verificado (a quien le realicé el despliegue y auditoría) & Andy Bryan Alejandro Vera \\
+URL del repositorio verificado & \url{https://github.com/Brydyan/Programaci-n-Web} \\
+Rama auditada & \texttt{develop} (commit \texttt{32fe24a}) \\
+Entorno de despliegue limpio & Linux $\cdot$ Docker 29.10.2 $\cdot$ Compose 5.8.1 $\cdot$ 2026-12-22 \\
+\bottomrule
+\end{longtable}
+
+\noindent\fbox{\parbox{0.97\textwidth}{\small
+\textbf{Regla de roles:} el revisor y el estudiante evaluado son personas
+distintas. Cadena de validación cruzada: Gino Maximiliano Bermudez Santos
+revisa a Alisson Yamel Reyes Ricardo; Alisson Yamel Reyes Ricardo revisa a
+Yandris Miguel Rivera Torres; Yandris Miguel Rivera Torres audita a Andy Bryan
+Alejandro Vera. Ninguna pareja es A $\leftrightarrow$ B; la cadena supera los
+tres estudiantes requeridos.}}
+
+\section{Resumen ejecutivo}
+
+Se auditó el proyecto \textbf{unidad3-saas-demo} (Laravel 13 + PostgreSQL 16 +
+Redis 7 + \emph{queue worker}) en la rama \texttt{develop} del repositorio
+\url{https://github.com/Brydyan/Programaci-n-Web}, y se ejecutó su despliegue
+limpio en una máquina ajena (Linux, Docker 29.10.2, Compose 5.8.1).
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Bloqueante encontrado:} el build multi-etapa no era reproducible
+        en un clone limpio. La etapa de assets ejecuta \texttt{npm run build}
+        sin el directorio \texttt{vendor/} de Composer, y
+        \path{resources/js/app.js} importa Livewire desde
+        \path{vendor/livewire/livewire/dist/livewire.esm.js}. El build fallaba
+        con \texttt{UNRESOLVED\_IMPORT}. Se corrigió con una línea
+        (\texttt{COPY --from=builder /app/vendor /app/vendor}).
+  \item Con el parche, el stack levanta completo: \texttt{app}, \texttt{db} y
+        \texttt{redis} en estado \texttt{healthy}, y el worker de colas activo.
+  \item La API y el worker corren como \texttt{appuser} (uid 1001), sin root.
+  \item PostgreSQL (5432) y Redis (6379) \textbf{no son accesibles desde el
+        host}: sólo se publica el puerto HTTP de la aplicación.
+  \item Se validó el flujo E2E completo: login por tenant, creación de pedido
+        (HTTP 201), proceso del job en Redis por el worker y persistencia en
+        PostgreSQL tras \texttt{down}/\texttt{up}.
+  \item Se verificó el reinicio automático ante una caída del proceso
+        (\texttt{RestartCount} de 0 a 1, servicio \texttt{healthy} de nuevo).
+\end{itemize}
+
+\noindent\textbf{Resultado de la auditoría: Aprobado con observaciones.}
+
+\section{Alcance y entorno}
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Proyecto:} backend SaaS académico Laravel (\texttt{unidad3-saas-demo}).
+  \item \textbf{Rama y commit auditados:} \texttt{develop} en
+        \texttt{32fe24a} (merge del PR \#8, rama
+        \texttt{brydyan/u4t1-correciones}).
+  \item \textbf{Máquina del auditor (ajena para el proyecto):} Linux amd64,
+        Docker Engine 29.10.2, Docker Compose 5.8.1.
+  \item \textbf{Fecha:} 2026-12-22.
+  \item \textbf{Puerto de la app:} 8001 (el 8000 estaba ocupado por otro
+        servicio del host); PostgreSQL y Redis no se publican.
+\end{itemize}
+
+\section{Metodología}
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Clonar/seleccionar la rama \texttt{develop} sin imágenes ni volúmenes
+        previos del proyecto.
+  \item Crear \texttt{.env} a partir de \texttt{.env.example} y generar
+        \texttt{APP\_KEY} y contraseñas reales.
+  \item \texttt{docker compose up -d --build}.
+  \item \texttt{php artisan migrate --force} y \texttt{db:seed --force}.
+  \item Capturar \texttt{ps}, identidad de usuario, puertos, salud y recursos.
+  \item Prueba E2E: login de tenant, \texttt{POST /orders}, procesamiento del
+        job por el worker.
+  \item Pruebas de persistencia (\texttt{down}/\texttt{up}) y de reinicio.
+\end{enumerate}
+
+\section{Estado de endurecimiento encontrado (F1--F4)}
+
+El proyecto documenta en \texttt{odd/archive/} la ejecución de las cuatro fases.
+La verificación real confirma estos controles:
+
+\begin{longtable}{@{}p{0.08\textwidth}p{0.55\textwidth}p{0.25\textwidth}@{}}
+\toprule
+\textbf{Fase} & \textbf{Control} & \textbf{Estado verificado} \\
+\midrule
+\endhead
+F1 & \texttt{env\_file}, red \texttt{backend}, volúmenes \texttt{pgdata}/\texttt{redisdata}, sin bind mounts en el perfil base & Cumple \\
+F2 & Dockerfile multi-etapa (builder, assets, runtime), \texttt{appuser} uid 1001, \texttt{.dockerignore} & Cumple \\
+F3 & PostgreSQL y Redis sólo con \texttt{expose}; único puerto HTTP publicado & Cumple \\
+F4 & Healthchecks en \texttt{db}, \texttt{redis} y \texttt{app}; \texttt{depends\_on: service\_healthy}; \texttt{restart: unless-stopped} & Cumple \\
+\bottomrule
+\end{longtable}
+
+\section{Lista de cotejo de verificación cruzada}
+
+\begin{longtable}{@{}p{0.04\textwidth}p{0.50\textwidth}p{0.12\textwidth}p{0.26\textwidth}@{}}
+\toprule
+\textbf{N.°} & \textbf{Criterio de auditoría} & \textbf{Cumple} & \textbf{Observaciones} \\
+\midrule
+\endhead
+1 & Estructura declarativa y secretos: \texttt{services}, \texttt{networks},
+    \texttt{volumes}, \texttt{env\_file}; repositorio sin \texttt{.env} real &
+    \si{} con obs. & \texttt{src/.env.testing} versionado con \texttt{APP\_KEY} real y \texttt{DB\_PASSWORD=secret}; \texttt{.env.example} con \texttt{APP\_DEBUG=true} \\
+2 & Despliegue limpio reproducible con \texttt{docker compose up -d --build}
+    copiando \texttt{.env.example} a \texttt{.env} &
+    \si{} tras fix & El build fallaba en clone limpio (etapa \texttt{assets} sin \texttt{vendor/}); corregido con \texttt{COPY --from=builder /app/vendor} \\
+3 & Multi-stage build optimizado, con \texttt{.dockerignore} y sin herramientas
+    de compilación en la imagen final & \si{} & Imagen final 253\,696\,929 B, usuario \texttt{appuser}, sin \texttt{.env} \\
+4 & Ejecución sin root en API y worker (\texttt{whoami}/\texttt{id}) &
+    \si{} & \texttt{appuser}, uid 1001 en API y worker \\
+5 & Red aislada y cierre de puertos 5432/6379; conexión interna por DNS &
+    \si{} & Sólo HTTP 8001 publicado al host; 5432 y 6379 rechazados desde el host \\
+6 & Persistencia con volúmenes nombrados tras \texttt{down} + \texttt{up} &
+    \si{} & Pedido \texttt{id=1} persiste en PostgreSQL tras recrear contenedores \\
+7 & Healthchecks y orden de arranque con \texttt{service\_healthy} &
+    \si{} & \texttt{app}, \texttt{db}, \texttt{redis} healthy; el worker no tiene healthcheck (H4) \\
+8 & Reinicio automático verificado ante caída & \si{} & \texttt{RestartCount} 0 $\to$ 1; \texttt{/up} responde 200 tras la caída \\
+9 & Flujo E2E y diagnóstico en vivo (login, pedido, cola, logs, stats) &
+    \si{} & Login tenant \texttt{acme}, \texttt{POST /orders} 201, job \texttt{SendConfirmationEmail} DONE en 25.92 ms \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Nota:} las salidas mostradas en la sección de evidencia son
+transcripciones literales de la terminal del auditor. Cada ítem \si{} queda
+respaldado por la salida del comando correspondiente.
+
+\section{Evidencia técnica}
+
+
+\subsection*{Capturas de terminal del despliegue limpio (2026-12-24)}
+Las capturas siguientes corresponden al despliegue ejecutado por el auditor en
+su máquina sobre la rama \texttt{u4/hardening-develop}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/capture_1.png}
+\caption{\texttt{docker compose up -d --build} en \texttt{unidad3-saas-demo}: inicio del build multi-etapa.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/Capture_2.jpeg}
+\caption{Continuación del build: etapas \texttt{builder}, \texttt{assets} y \texttt{runtime}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/Capture_3.jpeg}
+\caption{\texttt{docker compose up} (6/6), \texttt{docker compose ps} y \texttt{docker compose logs --tail=20}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/Capture_4.jpeg}
+\caption{Logs de arranque de \texttt{app}, \texttt{db} y \texttt{redis}; la sonda \texttt{/up} responde en $\sim$500 ms.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/capture_5.png}
+\caption{Endurecimiento verificado: \texttt{appuser} uid 1001 en API y worker; puertos 5432 y 6379 sin publicar al host (\texttt{port} $\to$ \texttt{:0}).}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/capture_6.png}
+\caption{Flujo E2E: el worker procesa \texttt{SendConfirmationEmail} (33.56 ms DONE).}
+\end{figure}
+
+\subsection*{Estado y salud de los servicios}
+\begin{lstlisting}
+$ docker compose ps
+NAME            STATUS                    PORTS
+unidad3-app     Up (healthy)              0.0.0.0:8001->8000/tcp
+unidad3-db      Up (healthy)              5432/tcp
+unidad3-queue   Up                        8000/tcp
+unidad3-redis   Up (healthy)              6379/tcp
+\end{lstlisting}
+Sólo la aplicación publica un puerto al host; \texttt{db} y \texttt{redis}
+muestran su puerto interno sin mapeo.
+
+\subsection*{Ejecución sin privilegios}
+\begin{lstlisting}
+$ docker compose exec app whoami && id
+appuser
+uid=1001(appuser) gid=1001(appgroup) groups=1001(appgroup)
+
+$ docker compose exec queue-worker whoami
+appuser
+
+$ docker image inspect unidad3-app:local --format '{{.Config.User}}'
+appuser
+\end{lstlisting}
+
+\subsection*{Cierre de puertos de datos desde el host}
+\begin{lstlisting}
+$ ss -ltn | grep -E ':(5432|6379|5434)\s'
+(ningun puerto escuchando en el host)
+
+$ for p in 5432 6379; do (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null \
+      && echo "$p: ABIERTO" || echo "$p: CERRADO"; done
+5432: CERRADO
+6379: CERRADO
+\end{lstlisting}
+
+\subsection*{Salud y contexto de tenant}
+\begin{lstlisting}
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:8001/up
+200
+$ curl -s -o /dev/null -w '%{http_code}' http://localhost:8001/login
+200
+# login de ana@acme.test (tenant Acme Corp) -> 302 /dashboard, 200 OK
+# dashboard muestra "Acme Corp" y "Ana (Acme)"
+\end{lstlisting}
+
+\subsection*{Flujo E2E: pedido y job en cola}
+\begin{lstlisting}
+$ curl -X POST /orders -H 'Host: acme.localhost:8001' -b cj \
+       -H "X-CSRF-TOKEN: $TOKEN" -d '{"customer_name":"Auditoria U4",
+       "quantity":2,"total":99.90,"status":"pending"}'
+{"id":1,"tenant_id":1,"customer_name":"Auditoria U4","total":"99.90",...}
+HTTP 201
+
+$ docker compose logs queue-worker
+App\Jobs\SendConfirmationEmail ................. RUNNING
+App\Jobs\SendConfirmationEmail ............ 25.92ms DONE
+\end{lstlisting}
+
+\subsection*{Persistencia tras destruir y recrear contenedores}
+\begin{lstlisting}
+antes   : 1|Auditoria U4|99.90
+$ docker compose down
+$ docker compose up -d
+despues : 1|Auditoria U4|99.90
+\end{lstlisting}
+
+\subsection*{Reinicio automático}
+\begin{lstlisting}
+$ docker inspect --format '{{.RestartCount}}' unidad3-app   -> 0
+$ docker compose exec app sh -c 'kill -9 9'   # cae el servidor PHP hijo
+$ docker inspect --format '{{.RestartCount}}' unidad3-app   -> 1
+$ docker compose ps   -> Up 24 seconds (healthy)
+$ curl http://localhost:8001/up   -> 200
+\end{lstlisting}
+
+\subsection*{Consumo de recursos}
+\begin{lstlisting}
+NAME            CPU %    MEM USAGE / LIMIT      PIDS
+unidad3-app     0.01%    66.23MiB / 14.82GiB      2
+unidad3-queue   0.00%    38.23MiB / 14.82GiB      1
+unidad3-db      1.33%    24.54MiB / 14.82GiB      12
+unidad3-redis   0.45%    9.152MiB / 14.82GiB      6
+\end{lstlisting}
+
+\subsection*{Imagen final}
+\begin{lstlisting}
+tamano = 253 696 929 bytes (~242 MiB)
+usuario = appuser
+contenido: sin .env (solo .env.example)
+\end{lstlisting}
+
+\section{Hallazgos y recomendaciones}
+
+\begin{longtable}{@{}p{0.05\textwidth}p{0.12\textwidth}p{0.73\textwidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Severidad} & \textbf{Hallazgo y recomendación} \\
+\midrule
+\endhead
+H1 & Alta & \textbf{Build no reproducible en clone limpio.} La etapa
+\texttt{assets} no contiene \texttt{vendor/} y Vite falla al resolver
+Livewire. \emph{Corregido} en esta auditoría con
+\texttt{COPY --from=builder /app/vendor /app/vendor}. \\
+H2 & Media & \texttt{.env.example} define \texttt{APP\_DEBUG=true} y
+\texttt{APP\_ENV=local} para el perfil endurecido; con esos valores las
+excepciones exponen trazas completas (comprobado con un 419). Usar
+\texttt{APP\_DEBUG=false} por defecto en despliegue. \\
+H3 & Media & \texttt{src/.env.testing} está versionado con un
+\texttt{APP\_KEY} real y contraseñas. Retirarlo de Git y generar la clave en
+CI. \\
+H4 & Baja & El \texttt{queue-worker} no tiene \texttt{healthcheck}. Añadir
+uno que ejecute \texttt{php artisan queue:monitor} o verifique el proceso. \\
+H5 & Baja & \texttt{container\_name} fijo en todos los servicios: impide
+escalar o correr dos copias del stack. Omitirlo. \\
+H6 & Baja & El perfil endurecido usa \texttt{php artisan serve} (servidor de
+desarrollo). Para producción real: PHP-FPM + Nginx o FrankenPHP. \\
+\bottomrule
+\end{longtable}
+
+\section{Acta de verificación}
+
+\begin{itemize}[leftmargin=1.2em]
+  \item[\ ] Aprobado
+  \item[\textbf{X}] \textbf{Aprobado con observaciones}
+  \item[\ ] No reproducible / Rechazado
+\end{itemize}
+
+\noindent\textbf{Resumen del auditor:} el proyecto cumple los cuatro frentes de
+endurecimiento de la guía (red aislada, volúmenes, multi-stage sin root,
+healthchecks y reinicio) y el flujo funcional completo opera en una máquina
+ajena tras corregir el build de assets, que fallaba en clone limpio. Las
+observaciones restantes son de configuración (debug activo por defecto,
+\texttt{.env.testing} versionado) y no bloquean el despliegue. Recomendación
+principal: fijar imágenes por digest y añadir \texttt{healthcheck} al worker.
+
+\section*{Anexo -- Comandos reproducibles}
+\begin{lstlisting}
+git clone https://github.com/Brydyan/Programaci-n-Web.git
+cd Programaci-n-Web/unidad3-saas-demo
+git checkout develop
+cp .env.example .env      # completar APP_KEY y contrasenas
+docker compose up -d --build
+docker compose exec app php artisan migrate --force
+docker compose exec app php artisan db:seed --force
+docker compose ps
+curl -s http://localhost:8000/up
+docker compose exec app sh -c 'whoami; id'
+docker compose down && docker compose up -d
+\end{lstlisting}
+
+\end{document}

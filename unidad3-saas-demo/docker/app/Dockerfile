@@ -44,6 +44,10 @@ RUN npm ci
 
 COPY src/ ./
 
+# El bundle de Vite importa Livewire desde vendor/ (dependencia Composer):
+# se reutiliza el vendor ya instalado por la etapa builder.
+COPY --from=builder /app/vendor /app/vendor
+
 RUN npm run build
 
 # ---------- Stage 2: runtime ----------
