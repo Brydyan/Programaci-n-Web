@@ -108,10 +108,13 @@ Healthchecks & PostgreSQL y microservicios; app/Vite sin healthcheck & API (HTTP
 
 \subsection{Verificación de los nueve controles}
 
-El script \texttt{scripts/dev/verify-u4-t1.sh} ejecutó la verificación real:
-\textbf{47 passed, 1 inconclusive, 0 failed}. El único inconcluso (conexión del
-host al puerto 5432) se debe a que ese puerto del host está ocupado por otro
-proyecto; el stack no lo publica (\texttt{docker compose port} $\to$ \texttt{:0}).
+El script \texttt{scripts/dev/verify-u4-t1.sh} ejecutó la verificación real.
+En la corrida del 24-dic-2026 (capturas siguientes) terminó con
+\textbf{Fallos: 0}, incluyendo el rechazo de conexión del host al puerto 5432
+y 6379. En la corrida previa del 21-dic-2026 había dado 47 passed,
+1 inconclusive (host$\to$5432 porque ese puerto estaba ocupado por otro
+proyecto) y 0 failed; el stack nunca publica 5432/6379
+(\texttt{docker compose port} $\to$ \texttt{:0}).
 
 \begin{itemize}[leftmargin=1.2em]
   \item \textbf{Non-root:} \texttt{whoami} $\to$ \texttt{app}; \texttt{id} $\to$
@@ -144,6 +147,44 @@ saas-u4-t1-api-1       0.01%  74.39MiB / 14.82GiB
 saas-u4-t1-postgres-1  0.01%  29.46MiB / 14.82GiB
 saas-u4-t1-redis-1     0.39%  12.56MiB / 14.82GiB
 \end{lstlisting}
+
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_propias/capture_1.jpeg}
+\caption{C1 estructura y secretos; C2 build limpio.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_propias/capture_2.jpeg}
+\caption{C2/C3: multi-stage, runtime 246 MiB vs.\ 304 MiB anterior.}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_propias/capture_3.jpeg}
+\caption{C4 non-root, C5 puertos cerrados y C6 persistencia.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_propias/capture_4.jpeg}
+\caption{C7 healthchecks, C8 reinicio y C9 flujo E2E.}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_propias/capture_5.jpeg}
+\caption{C9, \texttt{ps}, \texttt{stats} y resumen con Fallos: 0.}
+\end{minipage}
+\end{figure}
 
 \section{Sección B -- Evidencia de Despliegue Propio en Máquina Ajena}
 
