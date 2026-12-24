@@ -15,6 +15,7 @@
 \usepackage{listings}
 \usepackage{hyperref}
 \usepackage{parskip}
+\usepackage{graphicx}
 
 \hypersetup{
   colorlinks=true,
@@ -185,6 +186,35 @@ transcripciones literales de la terminal del auditor. Cada ítem \si{} queda
 respaldado por la salida del comando correspondiente.
 
 \section{Evidencia técnica}
+
+
+\subsection*{Capturas de terminal del despliegue limpio (2026-12-24)}
+Las capturas siguientes corresponden al despliegue ejecutado por el auditor en
+su máquina sobre la rama \texttt{u4/hardening-develop}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/capture_1.png}
+\caption{\texttt{docker compose up -d --build} en \texttt{unidad3-saas-demo}: inicio del build multi-etapa.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/Capture_2.jpeg}
+\caption{Continuación del build: etapas \texttt{builder}, \texttt{assets} y \texttt{runtime}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/Capture_3.jpeg}
+\caption{\texttt{docker compose up} (6/6), \texttt{docker compose ps} y \texttt{docker compose logs --tail=20}.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/Capture_4.jpeg}
+\caption{Logs de arranque de \texttt{app}, \texttt{db} y \texttt{redis}; la sonda \texttt{/up} responde en $\sim$500 ms.}
+\end{figure}
 
 \subsection*{Estado y salud de los servicios}
 \begin{lstlisting}
