@@ -216,6 +216,12 @@ su máquina sobre la rama \texttt{u4/hardening-develop}.
 \caption{Logs de arranque de \texttt{app}, \texttt{db} y \texttt{redis}; la sonda \texttt{/up} responde en $\sim$500 ms.}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/capture_5.png}
+\caption{Endurecimiento verificado: \texttt{appuser} uid 1001 en API y worker; puertos 5432 y 6379 sin publicar al host (\texttt{port} $\to$ \texttt{:0}).}
+\end{figure}
+
 \subsection*{Estado y salud de los servicios}
 \begin{lstlisting}
 $ docker compose ps

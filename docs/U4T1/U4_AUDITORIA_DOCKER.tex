@@ -315,26 +315,39 @@ su máquina sobre la rama \texttt{u4/hardening-develop}.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{evidencias/capture_1.png}
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias/capture_1.png}
 \caption{\texttt{docker compose up -d --build} en \texttt{unidad3-saas-demo}: inicio del build multi-etapa.}
-\end{figure}
-
-\begin{figure}[htbp]
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
 \centering
-\includegraphics[width=0.95\textwidth]{evidencias/Capture_2.jpeg}
+\includegraphics[width=\textwidth]{evidencias/Capture_2.jpeg}
 \caption{Continuación del build: etapas \texttt{builder}, \texttt{assets} y \texttt{runtime}.}
+\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{evidencias/Capture_3.jpeg}
-\caption{\texttt{docker compose up} (6/6), \texttt{docker compose ps} y \texttt{docker compose logs --tail=20}.}
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias/Capture_3.jpeg}
+\caption{\texttt{docker compose up} (6/6), \texttt{ps} y \texttt{logs --tail=20}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias/Capture_4.jpeg}
+\caption{Logs de arranque de \texttt{app}, \texttt{db} y \texttt{redis}; \texttt{/up} $\sim$500 ms.}
+\end{minipage}
 \end{figure}
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{evidencias/Capture_4.jpeg}
-\caption{Logs de arranque de \texttt{app}, \texttt{db} y \texttt{redis}; la sonda \texttt{/up} responde en $\sim$500 ms.}
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias/capture_5.png}
+\caption{Endurecimiento verificado: \texttt{appuser} uid 1001 en API y worker; puertos 5432 y 6379 sin publicar al host (\texttt{port} $\to$ \texttt{:0}).}
+\end{minipage}
 \end{figure}
 
 \subsection*{Estado y salud de los servicios}
