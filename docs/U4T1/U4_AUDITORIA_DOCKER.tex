@@ -346,7 +346,12 @@ su máquina sobre la rama \texttt{u4/hardening-develop}.
 \begin{minipage}[t]{0.485\textwidth}
 \centering
 \includegraphics[width=\textwidth]{evidencias/capture_5.png}
-\caption{Endurecimiento verificado: \texttt{appuser} uid 1001 en API y worker; puertos 5432 y 6379 sin publicar al host (\texttt{port} $\to$ \texttt{:0}).}
+\caption{Endurecimiento: \texttt{appuser} uid 1001 en API y worker; puertos 5432 y 6379 sin publicar (\texttt{port} $\to$ \texttt{:0}).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias/capture_6.png}
+\caption{Flujo E2E: job \texttt{SendConfirmationEmail} ejecutado por el worker (33.56 ms).}
 \end{minipage}
 \end{figure}
 

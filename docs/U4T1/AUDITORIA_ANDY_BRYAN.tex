@@ -222,6 +222,12 @@ su máquina sobre la rama \texttt{u4/hardening-develop}.
 \caption{Endurecimiento verificado: \texttt{appuser} uid 1001 en API y worker; puertos 5432 y 6379 sin publicar al host (\texttt{port} $\to$ \texttt{:0}).}
 \end{figure}
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{evidencias/capture_6.png}
+\caption{Flujo E2E: el worker procesa \texttt{SendConfirmationEmail} (33.56 ms DONE).}
+\end{figure}
+
 \subsection*{Estado y salud de los servicios}
 \begin{lstlisting}
 $ docker compose ps
