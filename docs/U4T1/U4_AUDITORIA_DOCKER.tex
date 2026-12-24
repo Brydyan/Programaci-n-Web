@@ -22,7 +22,7 @@
   linkcolor=blue!50!black,
   urlcolor=blue!50!black,
   pdftitle={Informe U4 - Auditoria cruzada y despliegue limpio del backend Laravel},
-  pdfauthor={Yandris Rivera Torres}
+  pdfauthor={Yandris Miguel Rivera Torres}
 }
 
 \definecolor{codebg}{gray}{0.96}
@@ -45,9 +45,9 @@
 \title{\textbf{Informe Técnico U4}\\
   \large Auditoría Cruzada y Despliegue Limpio\\[2pt]
   \large Backend Laravel + PostgreSQL + Redis con Docker Compose}
-\author{Yandris Rivera Torres\\
+\author{Yandris Miguel Rivera Torres\\
   \small FACSISTEL -- UPSE \quad Framework Programación Web}
-\date{22 de diciembre de 2026}
+\date{24 de diciembre de 2026}
 
 \begin{document}
 
@@ -60,9 +60,9 @@
 \textbf{Campo} & \textbf{Dato registrado} \\
 \midrule
 \endhead
-Autor del proyecto / informe & Yandris Rivera Torres (auditor) \\
+Autor del proyecto / informe & Yandris Miguel Rivera Torres (auditor) \\
 URL del repositorio propio & \url{https://github.com/yan2005dris-afk/Framework.Saas.Laravel} \\
-Revisor asignado (quien desplegó mi proyecto en máquina ajena) & Alison Reyes Ricardo \\
+Revisor asignado (quien desplegó mi proyecto en máquina ajena) & Alisson Yamel Reyes Ricardo \\
 Estudiante verificado (a quien le realicé el despliegue y auditoría) & Andy Bryan Alejandro Vera \\
 URL del repositorio verificado & \url{https://github.com/Brydyan/Programaci-n-Web} \\
 Rama auditada & \texttt{develop} (commit \texttt{32fe24a}) \\
@@ -72,10 +72,10 @@ Entorno de despliegue limpio & Linux $\cdot$ Docker 29.10.2 $\cdot$ Compose 5.8.
 
 \noindent\fbox{\parbox{0.97\textwidth}{\small
 \textbf{Regla de roles:} el revisor y el estudiante evaluado son personas
-distintas. Cadena de validación cruzada: Alison Reyes Ricardo revisa a
-Yandris Rivera Torres; Yandris Rivera Torres audita a Andy Bryan Alejandro
+distintas. Cadena de validación cruzada: Alisson Yamel Reyes Ricardo revisa a
+Yandris Miguel Rivera Torres; Yandris Miguel Rivera Torres audita a Andy Bryan Alejandro
 Vera. El cierre de la cadena de tres requiere que Andy Bryan Alejandro Vera
-actúe como revisor de Alison Reyes Ricardo.}}
+actúe como revisor de Alisson Yamel Reyes Ricardo.}}
 
 \section{Sección A -- Auditoría y Endurecimiento Propio}
 
@@ -188,13 +188,79 @@ saas-u4-t1-redis-1     0.39%  12.56MiB / 14.82GiB
 
 \section{Sección B -- Evidencia de Despliegue Propio en Máquina Ajena}
 
-Evidencia proporcionada por la revisora asignada, Alison Reyes Ricardo, en su
-equipo (usuario y hostname distintos del autor).
+Evidencia proporcionada por la revisora asignada, \textbf{Alisson Yamel Reyes
+Ricardo}, en su equipo: \textbf{Windows 11 Pro} (10.0.26300), Docker Engine
+28.5.1 (Docker Desktop), Docker Compose v2.40.2-desktop.1, 21--22 de diciembre
+de 2026. La revisora clonó el repositorio, creó \texttt{.env} a partir de
+\texttt{.env.example} y ejecutó únicamente \texttt{docker compose up -d --build}
+sin modificar código fuente (\texttt{APP\_PORT=8001} por conflicto con el 8000
+de su equipo). La ausencia de volúmenes e imagen previos del proyecto se
+comprueba en la primera captura de esta sección (shell
+\texttt{C:\textbackslash Users\textbackslash Ing. Yamelita}).
 
-\medskip
-\noindent\pendiente{capturas de \texttt{docker compose up -d --build},
-\texttt{docker compose ps}, prueba E2E de API y colas, con usuario/hostname
-visible.}
+\noindent\textbf{Resultado de la auditoría de la revisora: Aprobado} (los 9
+controles marcados ``Sí''). Hallazgos verificados en su máquina:
+
+\begin{itemize}[leftmargin=1.2em]
+  \item Imagen multi-etapa de 262 MB; \texttt{api} y \texttt{worker} como
+        \texttt{app} (uid/gid 10001), escritura sólo en \texttt{storage/} y
+        \texttt{bootstrap/cache/}.
+  \item \texttt{postgres} y \texttt{redis} sin puertos publicados
+        (\texttt{docker compose port} responde \texttt{no port}); conexión
+        interna por DNS y \texttt{/api/v1/health} con \texttt{database: ok} y
+        \texttt{redis: ok}.
+  \item Healthchecks \texttt{healthy} en \texttt{api}, \texttt{postgres} y
+        \texttt{redis}; 5 dependencias \texttt{service\_healthy}; política
+        \texttt{restart: unless-stopped}.
+  \item Persistencia del pedido \texttt{id=1} tras \texttt{down}/\texttt{up};
+        \texttt{RestartCount} de 0 a 1 en worker y API tras fallo simulado.
+  \item E2E con token JWT de \texttt{acme}: \texttt{POST /api/v1/pedidos}
+        (pedido 1, \texttt{pending}, total 20.00), \texttt{PUT .../estado}
+        $\to$ \texttt{preparing} y eventos \texttt{order.created} y
+        \texttt{order.status\_changed} procesados por el worker
+        (\texttt{ProcessOrderJob ... DONE}); consumo estable en \texttt{stats}.
+  \item Observación de la revisora: el puerto 5432 de su host lo ocupaba un
+        PostgreSQL local ajeno al stack (PID 7476); el stack no lo publica.
+        Recomienda además añadir \texttt{healthcheck} al worker y usar
+        PHP-FPM+Nginx en producción.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_revisor/entorno_windows.png}
+\caption{Entorno de la revisora: Windows 11, Docker 28.5.1, Compose v2.40.2; sin volúmenes ni imagen previos.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_revisor/compose_up.png}
+\caption{\texttt{docker compose up -d --build}: 4 servicios arriba (api/postgres/redis healthy, worker started).}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_revisor/compose_ps_health.png}
+\caption{\texttt{docker compose ps} y definiciones de healthchecks/\texttt{service\_healthy}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_revisor/e2e_pedido.png}
+\caption{Flujo E2E en la máquina de la revisora: pedido \texttt{id=1} con token del tenant \texttt{acme}.}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\includegraphics[width=\textwidth]{evidencias_revisor/worker_logs.png}
+\caption{El worker procesa \texttt{ProcessOrderJob} (dos eventos DONE).}
+\end{minipage}
+\end{figure}
 
 \section{Sección C -- Acta de Verificación Realizada a un Compañero}
 
@@ -493,9 +559,9 @@ principal: fijar imágenes por digest y añadir \texttt{healthcheck} al worker.
 \subsection*{Limitaciones}
 
 \begin{itemize}[leftmargin=1.2em]
-  \item La Sección B queda pendiente de las capturas de la revisora Alison
-        Reyes Ricardo en su máquina ajena. La Sección A puede complementarse
-        con capturas propias equivalentes a las de la Sección C.
+  \item La Sección B corresponde a las capturas tomadas por la revisora en su
+        equipo Windows 11; la Sección A se respalda con las capturas propias
+        de verificación.
   \item La auditoría se ejecutó sobre \texttt{develop}; una auditoría previa
         realizada por error sobre \texttt{main} quedó descartada.
   \item Los certificados y credenciales locales usados en la prueba no se
