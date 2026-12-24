@@ -43,6 +43,7 @@ COPY src/package.json src/package-lock.json ./
 RUN npm ci
 
 COPY src/ ./
+COPY --from=builder /app/vendor ./vendor
 
 RUN npm run build
 
